@@ -19,6 +19,22 @@ logger = get_logger(__name__)
 
 DATABASE_PATH = MARTS_DATA_DIR / "ecommerce.duckdb"
 PROPENSITY_SCORES_PATH = MARTS_DATA_DIR / "propensity_scores.parquet"
+PROPENSITY_SCORES_CSV_PATH = MARTS_DATA_DIR / "propensity_scores.csv"
+DATALENS_PROPENSITY_SCORES_PATH = MARTS_DATA_DIR / "datalens_propensity_scores.csv"
+DATALENS_PROPENSITY_DECILES_PATH = MARTS_DATA_DIR / "datalens_propensity_deciles.csv"
+MAX_SESSION_LEVEL_EXPORT_BYTES = 200 * 1024 * 1024
+SCORE_COLUMNS = [
+    "score",
+    "propensity_score",
+    "prediction_score",
+    "purchase_probability",
+    "model_score",
+]
+TARGET_COLUMNS = [
+    "purchase_flag",
+    "target",
+    "actual_purchase",
+]
 
 
 def export_frame(data: pd.DataFrame, output_path: Path) -> None:
@@ -93,42 +109,107 @@ def export_sessions_summary(connection: duckdb.DuckDBPyConnection) -> None:
     export_frame(data, MARTS_DATA_DIR / "datalens_sessions_summary.csv")
 
 
-def export_propensity_scores() -> None:
-    if not PROPENSITY_SCORES_PATH.exists():
+def find_first_column(data: pd.DataFrame, candidates: list[str]) -> str | None:
+    for column in candidates:
+        if column in data.columns:
+            return column
+    return None
+
+
+def read_propensity_scores() -> pd.DataFrame | None:
+    if PROPENSITY_SCORES_PATH.exists():
+        return pd.read_parquet(PROPENSITY_SCORES_PATH)
+    if PROPENSITY_SCORES_CSV_PATH.exists():
+        return pd.read_csv(PROPENSITY_SCORES_CSV_PATH)
+    return None
+
+
+def remove_large_session_level_propensity_export() -> None:
+    if (
+        DATALENS_PROPENSITY_SCORES_PATH.exists()
+        and DATALENS_PROPENSITY_SCORES_PATH.stat().st_size
+        > MAX_SESSION_LEVEL_EXPORT_BYTES
+    ):
+        DATALENS_PROPENSITY_SCORES_PATH.unlink()
+        logger.info(
+            "Удален слишком большой session-level CSV: %s",
+            DATALENS_PROPENSITY_SCORES_PATH,
+        )
+
+
+def export_propensity_deciles() -> None:
+    remove_large_session_level_propensity_export()
+
+    data = read_propensity_scores()
+    if data is None:
         logger.warning(
-            "Файл propensity_scores.parquet не найден. "
-            "Экспорт datalens_propensity_scores.csv пропущен."
+            "Файл propensity_scores.parquet или propensity_scores.csv не найден. "
+            "Экспорт datalens_propensity_deciles.csv пропущен."
         )
         return
 
-    data = pd.read_parquet(PROPENSITY_SCORES_PATH)
-    if "model_score" not in data.columns:
+    score_column = find_first_column(data, SCORE_COLUMNS)
+    target_column = find_first_column(data, TARGET_COLUMNS)
+
+    if score_column is None:
         logger.warning(
-            "В propensity_scores.parquet нет колонки model_score. "
-            "Экспорт datalens_propensity_scores.csv пропущен."
+            "В файле скорингов нет колонки score, propensity_score, "
+            "prediction_score или purchase_probability. "
+            "Экспорт datalens_propensity_deciles.csv пропущен."
+        )
+        return
+
+    if target_column is None:
+        logger.warning(
+            "В файле скорингов нет колонки purchase_flag, target или actual_purchase. "
+            "Экспорт datalens_propensity_deciles.csv пропущен."
         )
         return
 
     data = data.copy()
     data["score_decile"] = pd.qcut(
-        data["model_score"].rank(method="first", ascending=False),
+        data[score_column].rank(method="first", ascending=True),
         q=10,
-        labels=[f"D{i}" for i in range(1, 11)],
+        labels=list(range(1, 11)),
     )
-    export_columns = [
-        "session_id",
-        "user_id",
-        "session_start",
-        "purchase_flag",
-        "baseline_score",
-        "model_score",
-        "score_decile",
+
+    aggregations = {
+        target_column: ["count", "sum", "mean"],
+        score_column: "mean",
+    }
+    if "revenue" in data.columns:
+        aggregations["revenue"] = ["sum", "mean"]
+
+    deciles = data.groupby("score_decile", observed=True).agg(aggregations)
+    deciles.columns = [
+        "_".join(column_part for column_part in column if column_part)
+        for column in deciles.columns.to_flat_index()
     ]
-    existing_columns = [column for column in export_columns if column in data.columns]
-    export_frame(
-        data[existing_columns],
-        MARTS_DATA_DIR / "datalens_propensity_scores.csv",
+    deciles = deciles.reset_index()
+    deciles = deciles.rename(
+        columns={
+            f"{target_column}_count": "sessions_cnt",
+            f"{target_column}_sum": "purchases_cnt",
+            f"{target_column}_mean": "purchase_rate",
+            f"{score_column}_mean": "avg_score",
+            "revenue_sum": "revenue",
+            "revenue_mean": "revenue_per_session",
+        }
     )
+    deciles["score_decile"] = deciles["score_decile"].astype(int)
+    deciles = deciles.sort_values("score_decile", ascending=False)
+
+    export_columns = [
+        "score_decile",
+        "sessions_cnt",
+        "purchases_cnt",
+        "purchase_rate",
+        "avg_score",
+        "revenue",
+        "revenue_per_session",
+    ]
+    existing_columns = [column for column in export_columns if column in deciles.columns]
+    export_frame(deciles[existing_columns], DATALENS_PROPENSITY_DECILES_PATH)
 
 
 def export_for_datalens() -> None:
@@ -165,7 +246,7 @@ def export_for_datalens() -> None:
                 "Экспорт datalens_sessions_summary.csv пропущен."
             )
 
-        export_propensity_scores()
+        export_propensity_deciles()
 
         if not exported_any:
             raise FileNotFoundError(
