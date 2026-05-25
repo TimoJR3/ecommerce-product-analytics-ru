@@ -1,27 +1,27 @@
-# Metrics Framework
+# Фреймворк метрик
 
-This document defines the main metrics used in the e-commerce product analytics project.
+Документ описывает основные метрики, которые используются в проекте по продуктовой аналитике e-commerce.
 
-## Conversion Rate
+## Conversion rate
 
-Conversion rate measures the share of users, sessions, or events that reached a target action.
+Conversion rate показывает долю пользователей, сессий или событий, которые дошли до целевого действия.
 
-Examples:
+Примеры:
 
 - `purchase_conversion_rate = purchases_cnt / views_cnt`
 - `cart_to_purchase_rate = purchases_cnt / carts_cnt`
 
 ## Retention
 
-Retention measures whether users return or purchase again after an initial activity.
+Retention показывает, возвращаются ли пользователи или совершают ли повторные покупки после первой активности.
 
-In this project, retention is focused on purchase cohorts.
+В этом проекте основной фокус сделан на покупательских когортах.
 
-## Cohort Retention
+## Cohort retention
 
-Cohort retention groups users by their first purchase month and tracks purchase activity in later months.
+Cohort retention группирует пользователей по месяцу первой покупки и отслеживает покупательскую активность в следующие месяцы.
 
-Core fields:
+Ключевые поля:
 
 - `cohort_month`
 - `order_month`
@@ -30,36 +30,36 @@ Core fields:
 - `cohort_size`
 - `retention_rate`
 
-## Average Order Value
+## Average order value
 
-Average order value is an average purchase value. The exact denominator depends on the available order unit.
+Average order value — средняя стоимость покупки. Точный знаменатель зависит от доступной единицы анализа.
 
-In event data, it can be approximated as:
+Для event-data приближенная формула:
 
 ```text
 purchase revenue / purchase events
 ```
 
-## Repeat Purchase Rate
+## Repeat purchase rate
 
-Repeat purchase rate measures the share of buyers who purchased more than once in a defined window.
+Repeat purchase rate показывает долю покупателей, которые совершили больше одной покупки за заданное окно.
 
-The window should be stated explicitly, for example 30 days.
+Окно расчета нужно указывать явно, например 30 дней.
 
 ## Churn
 
-Churn is an analytical proxy for users who do not return or do not repeat purchase after a defined period.
+Churn — аналитическая оценка пользователей, которые не вернулись или не совершили повторную покупку за заданный период.
 
-This project does not claim measured churn reduction.
+Проект не заявляет измеренное снижение churn.
 
-## Funnel Drop-Off
+## Funnel drop-off
 
-Funnel drop-off measures loss between product funnel steps.
+Funnel drop-off показывает потери между шагами продуктовой воронки.
 
-Example:
+Пример:
 
 ```text
 cart_drop_off = 1 - purchases_cnt / carts_cnt
 ```
 
-Drop-off is useful for prioritizing where to investigate product, pricing, inventory, or traffic quality issues.
+Drop-off помогает приоритизировать зоны для проверки: продуктовый путь, цена, наличие товара, промо-механики или качество трафика.

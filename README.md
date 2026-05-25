@@ -1,31 +1,31 @@
 # Product Funnel & Retention Command Center for E-commerce
 
-## Project Overview
+## Обзор проекта
 
-This portfolio project analyzes public e-commerce event data as a product analytics case. It covers the full path from raw events to business-facing outputs: ETL, SQL marts, sessionization, funnel analysis for `view -> cart -> purchase`, cohort retention, user segmentation, a baseline purchase propensity model, and a BI dashboard in Yandex DataLens.
+Это портфолио-проект по продуктовой аналитике e-commerce event-data. Проект показывает полный аналитический контур: ETL, SQL-витрины, sessionization, анализ воронки `view -> cart -> purchase`, cohort retention, сегментацию пользователей, baseline purchase propensity model и BI-dashboard в Yandex DataLens.
 
-The project is designed to look like an end-to-end analytics case rather than a collection of disconnected notebooks. The main goal is to show practical skills in SQL, Python, product metrics, dashboarding, and business interpretation.
+Цель проекта — показать не набор отдельных ноутбуков, а законченный аналитический кейс: от сырых событий до витрин, dashboard, модели скоринга и продуктовых выводов.
 
-## Product Context
+## Продуктовый контекст
 
-The product context is an e-commerce store where users browse products, add items to cart, and sometimes complete purchases. The analysis focuses on understanding conversion losses, retention behavior, product/category performance, and session-level prioritization.
+Контекст проекта — e-commerce-продукт, где пользователи просматривают товары, добавляют их в корзину и иногда совершают покупку. Анализ сфокусирован на потерях воронки, удержании, различиях между категориями и брендами, а также приоритизации сессий по вероятности покупки.
 
-This is not a causal impact study. The dashboard and model describe observed patterns and support hypothesis generation.
+Проект не является causal analysis. Dashboard и модель описывают наблюдаемое поведение и помогают формулировать гипотезы.
 
-## Business Questions
+## Бизнес-вопросы
 
-- Where do users drop off in the funnel?
-- Which segments convert better?
-- How does retention change by cohort?
-- Which user/product segments should be prioritized?
-- What hypotheses could be tested with A/B testing?
-- Which metrics should be monitored regularly?
+- Где пользователи теряются в воронке?
+- Какие сегменты конвертируются лучше?
+- Как меняется retention по когортам?
+- Какие пользовательские и продуктовые сегменты стоит приоритизировать?
+- Какие гипотезы можно проверить через A/B-тест?
+- Какие метрики нужно мониторить регулярно?
 
-## Dataset and Assumptions
+## Данные и допущения
 
-The project uses a public e-commerce event dataset. Raw files are not stored in the repository and should be placed manually into `data/raw/`.
+Используется публичный e-commerce event dataset. Сырые данные не хранятся в репозитории и должны быть помещены вручную в `data/raw/`.
 
-Expected event columns:
+Ожидаемые поля событий:
 
 - `event_time`
 - `event_type`
@@ -37,141 +37,141 @@ Expected event columns:
 - `user_id`
 - `user_session`
 
-Assumptions:
+Допущения:
 
-- Empty `user_session` values are handled with sessionization logic.
-- Derived sessions start when the gap between user events is greater than 30 minutes.
-- Large raw and processed files are excluded from Git.
-- Any business recommendation should be validated with experiments or additional business context.
+- Пустые значения `user_session` обрабатываются через sessionization.
+- Производная сессия начинается, если разрыв между событиями пользователя больше 30 минут.
+- Большие сырые и производные файлы исключены из Git.
+- Любые бизнес-рекомендации требуют проверки через эксперимент или дополнительные данные.
 
-## Metrics Framework
+## Фреймворк метрик
 
-The project uses the following product metrics:
+В проекте используются основные продуктовые метрики:
 
-- **Conversion rate**: the share of users, sessions, or events that reach a target action, such as purchase.
-- **Retention**: the share of users who return or purchase again after an initial activity.
-- **Cohort retention**: retention tracked by cohorts, usually grouped by first purchase month.
-- **Average order value**: GMV divided by the number of purchase events or orders, depending on the available unit of analysis.
-- **Repeat purchase rate**: the share of buyers who purchase more than once in a defined period.
-- **Churn**: an analytical proxy for users who do not return or do not repeat purchase after a defined window.
-- **Funnel drop-off**: the share of users or sessions lost between funnel steps, such as `cart -> purchase`.
+- **Conversion rate** — доля пользователей, сессий или событий, дошедших до целевого действия, например покупки.
+- **Retention** — доля пользователей, которые возвращаются или покупают повторно после первой активности.
+- **Cohort retention** — удержание по когортам, обычно сгруппированным по месяцу первой покупки.
+- **Average order value** — средняя стоимость покупки; зависит от доступной единицы анализа.
+- **Repeat purchase rate** — доля покупателей, совершивших повторную покупку за заданный период.
+- **Churn** — аналитическая оценка пользователей, которые не вернулись или не совершили повторную покупку за заданное окно.
+- **Funnel drop-off** — потери между шагами воронки, например `cart -> purchase`.
 
-More detail is documented in [docs/metrics.md](docs/metrics.md).
+Подробные определения вынесены в [docs/metrics.md](docs/metrics.md).
 
-## Funnel Analysis
+## Funnel analysis
 
-The funnel layer tracks how users move through the product journey:
+Воронка описывает путь пользователя:
 
 ```text
 view -> cart -> purchase
 ```
 
-The SQL layer calculates daily funnel metrics by `category_code` and `brand`, including views, cart events, purchases, conversion rates, and revenue.
+SQL-слой рассчитывает дневные метрики воронки по `category_code` и `brand`: просмотры, добавления в корзину, покупки, конверсии и выручку.
 
-Key artifact:
+Ключевой артефакт:
 
 - [sql/03_create_mart_funnel_daily.sql](sql/03_create_mart_funnel_daily.sql)
 
-Current calculated KPI snapshot from the dashboard:
+Рассчитанный KPI-снимок из dashboard:
 
-- Purchase conversion rate: `13.32%`
-- Cart-to-purchase rate: `22.75%`
-- Abandoned cart share: `77.25%`
-- GMV: `6,348,267.70`
+- Конверсия в покупку: `13,32%`
+- Конверсия из корзины в покупку: `22,75%`
+- Доля брошенных корзин: `77,25%`
+- GMV: `6 348 267,70`
 
-## Retention and Cohort Analysis
+## Retention и cohort analysis
 
-Retention is calculated by first purchase month. The cohort mart tracks active buyers by cohort month, order month, months since first purchase, cohort size, and retention rate.
+Retention считается по месяцу первой покупки. Витрина когорт показывает активных покупателей по месяцу первой покупки, месяцу заказа, номеру месяца после первой покупки, размеру когорты и retention rate.
 
-Key artifacts:
+Ключевые артефакты:
 
 - [sql/04_create_mart_retention.sql](sql/04_create_mart_retention.sql)
 - [notebooks/01_product_analysis.ipynb](notebooks/01_product_analysis.ipynb)
 
-Separate cohort chart screenshot:
+Отдельный screenshot cohort-графика:
 
 `[ADD COHORT CHART]`
 
-This screenshot should show the retention heatmap or retention curve from the dashboard or notebook.
+Этот screenshot должен показывать cohort heatmap или retention curve из dashboard или notebook.
 
-## Segmentation
+## Сегментация
 
-The project includes behavioral segmentation for product analysis:
+В проекте используется поведенческая сегментация:
 
-- new vs returning users;
-- heavy browsers vs buyers;
-- low / medium / high value buyers;
-- categories and brands with high traffic but weak conversion.
+- новые и возвращающиеся пользователи;
+- активные смотрящие без покупки и покупатели;
+- покупатели низкой, средней и высокой ценности;
+- категории и бренды с высоким traffic и слабой conversion.
 
-These segments help move from aggregate KPI monitoring to product hypotheses: which users, products, categories, or brands need deeper analysis.
+Сегментация помогает перейти от агрегированных KPI к продуктовым гипотезам: какие пользователи, товары, категории или бренды требуют более глубокого анализа.
 
-Separate segment comparison screenshot:
+Отдельный screenshot сравнения сегментов:
 
 `[ADD SEGMENT COMPARISON SCREENSHOT]`
 
 ## Dashboard
 
-The dashboard is built in Yandex DataLens and summarizes the analytical case in a business-facing format.
+Dashboard собран в Yandex DataLens и показывает проект в бизнес-ориентированном формате.
 
-Main dashboard blocks:
+Основные блоки dashboard:
 
 - GMV;
-- purchase conversion rate;
-- cart-to-purchase rate;
-- abandoned cart share;
-- category conversion;
-- categories and brands with high drop-off;
+- конверсия в покупку;
+- конверсия из корзины в покупку;
+- доля брошенных корзин;
+- конверсия по категориям;
+- категории и бренды с высоким drop-off;
 - cohort retention;
-- retention curve by cohort;
-- decile-based purchase propensity scoring quality.
+- кривая удержания по когортам;
+- качество purchase propensity scoring по децилям.
 
-![Yandex DataLens dashboard overview](docs/images/dashboard_overview.png)
+![Обзор dashboard в Yandex DataLens](docs/images/dashboard_overview.png)
 
-Caption: the screenshot shows the main Yandex DataLens dashboard with KPI cards, category conversion, cohort retention, propensity deciles, and drop-off tables. It demonstrates that the project goes beyond notebooks and includes a business-facing BI layer, which is important for a Product/Data Analyst role.
+Подпись: screenshot показывает основной dashboard в Yandex DataLens: KPI-карточки, конверсию по категориям, cohort retention, децильный график скоринга и таблицы drop-off. Это подтверждает, что проект не ограничивается ноутбуками и включает BI-слой, важный для роли Product/Data Analyst.
 
-DataLens setup guide:
+Инструкция по сборке в Yandex DataLens:
 
 - [bi/datalens/datalens_setup_guide.md](bi/datalens/datalens_setup_guide.md)
 
-BI export script:
+Скрипт экспорта BI-данных:
 
 - [scripts/export_for_datalens.py](scripts/export_for_datalens.py)
 
-## Key Insights
+## Ключевые выводы
 
-Based on currently calculated dashboard metrics:
+На основе рассчитанных метрик dashboard:
 
-1. The `cart -> purchase` step is a priority area because abandoned cart share is high.
-2. Conversion differs by category and brand, so funnel analysis should not stop at the aggregate level.
-3. Cohort retention drops after the first month, so repeat purchase behavior needs a dedicated follow-up analysis.
-4. The top decile of purchase propensity scoring concentrates the highest share of purchases in the scored sessions.
-5. Products with high views and low purchases should be checked for pricing, product page quality, availability, and promo mechanics.
+1. Зона `cart -> purchase` является приоритетной, потому что доля брошенных корзин высокая.
+2. Конверсия отличается по категориям и брендам, поэтому анализ не должен останавливаться на агрегированном уровне.
+3. Cohort retention снижается после первого месяца, поэтому повторные покупки требуют отдельного анализа.
+4. Верхний дециль purchase propensity scoring концентрирует наибольшую долю покупок среди оцененных сессий.
+5. Товары с высоким числом просмотров и низким числом покупок требуют проверки цены, карточек товара, наличия и промо-механик.
 
-No measured business uplift is claimed. These insights are analytical findings and hypothesis inputs.
+Проект не заявляет измеренный бизнес-эффект. Эти выводы являются аналитическими наблюдениями и основой для гипотез.
 
-## Recommendations
+## Рекомендации
 
-- Monitor funnel conversion and abandoned cart share regularly.
-- Review categories and brands with high traffic and low conversion.
-- Use cohort retention to identify where repeat-purchase work is needed.
-- Use propensity deciles to prioritize communication or product hypotheses.
-- Validate any intervention with A/B testing or additional data.
+- Регулярно мониторить funnel conversion и abandoned cart share.
+- Отдельно разбирать категории и бренды с высоким traffic и низкой conversion.
+- Использовать cohort retention для поиска зон работы с повторными покупками.
+- Использовать propensity deciles для приоритизации коммуникаций или продуктовых гипотез.
+- Проверять любые изменения через A/B-тест или дополнительные данные.
 
-## How to Run
+## Как запустить
 
-Install dependencies:
+Установить зависимости:
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-Place raw CSV files into:
+Положить сырые CSV-файлы в:
 
 ```text
 data/raw/
 ```
 
-Run the pipeline:
+Запустить pipeline:
 
 ```powershell
 python scripts/run_etl.py
@@ -181,74 +181,74 @@ python scripts/export_for_datalens.py
 python -m pytest
 ```
 
-Open notebooks:
+Открыть ноутбуки:
 
 ```powershell
 jupyter notebook notebooks/01_product_analysis.ipynb
 jupyter notebook notebooks/02_propensity_model.ipynb
 ```
 
-## Repository Structure
+## Структура репозитория
 
 ```text
 .
-├── assets/                     # original screenshots and visual assets
-├── bi/datalens/                # Yandex DataLens setup guide
+├── assets/                     # исходные screenshots и визуальные материалы
+├── bi/datalens/                # инструкция по Yandex DataLens
 ├── data/
-│   ├── raw/                    # raw CSV files, not committed
-│   ├── processed/              # processed parquet files, not committed
-│   └── marts/                  # DuckDB marts and BI exports, not committed
+│   ├── raw/                    # сырые CSV, не коммитятся
+│   ├── processed/              # processed parquet, не коммитится
+│   └── marts/                  # DuckDB marts и BI-экспорты, не коммитятся
 ├── docs/
-│   ├── images/                 # README-ready screenshots
-│   └── metrics.md              # metric definitions
-├── notebooks/                  # product analysis and model notebooks
-├── reports/                    # dashboard spec, business summary, model metrics
-├── scripts/                    # ETL, marts, model training, BI export
-├── sql/                        # DuckDB SQL marts
-├── src/ecommerce_analytics/    # reusable Python package
-└── tests/                      # pytest tests
+│   ├── images/                 # screenshots для README
+│   └── metrics.md              # определения метрик
+├── notebooks/                  # продуктовый анализ и модель
+├── reports/                    # dashboard spec, бизнес-резюме, метрики модели
+├── scripts/                    # ETL, витрины, обучение модели, BI export
+├── sql/                        # SQL-витрины DuckDB
+├── src/ecommerce_analytics/    # Python-пакет проекта
+└── tests/                      # pytest-тесты
 ```
 
-Key links:
+Ключевые ссылки:
 
 - ETL: [src/ecommerce_analytics/etl.py](src/ecommerce_analytics/etl.py)
-- Mart builder: [src/ecommerce_analytics/build_marts.py](src/ecommerce_analytics/build_marts.py)
+- Сборка витрин: [src/ecommerce_analytics/build_marts.py](src/ecommerce_analytics/build_marts.py)
 - Feature engineering: [src/ecommerce_analytics/features.py](src/ecommerce_analytics/features.py)
 - Modeling: [src/ecommerce_analytics/modeling.py](src/ecommerce_analytics/modeling.py)
-- Business summary: [reports/final_business_summary.md](reports/final_business_summary.md)
-- Dashboard specification: [reports/dashboard_spec.md](reports/dashboard_spec.md)
+- Бизнес-резюме: [reports/final_business_summary.md](reports/final_business_summary.md)
+- Спецификация dashboard: [reports/dashboard_spec.md](reports/dashboard_spec.md)
 
-## Limitations
+## Ограничения
 
-- The dataset is public and does not include full internal business context.
-- Raw files are not stored in the repository.
-- The analysis does not prove causal uplift.
-- Dashboard findings are analytical and scenario-based.
-- The effect of recommendations should be tested through experiments or additional data.
-- Marketing campaigns, discounts, inventory, delivery conditions, and interface changes are not fully represented.
+- Dataset публичный и не содержит полного внутреннего бизнес-контекста.
+- Сырые файлы не хранятся в репозитории.
+- Анализ не доказывает causal uplift.
+- Dashboard показывает аналитические и сценарные выводы.
+- Эффект рекомендаций нужно проверять через эксперимент или дополнительные данные.
+- Маркетинговые кампании, скидки, остатки, доставка и изменения интерфейса не представлены полностью.
 
-## Next Steps
+## Дальнейшие шаги
 
-- Add A/B-test design for key hypotheses.
-- Extend the model without leakage.
-- Add more user-level features.
-- Automate BI mart refresh.
-- Add separate screenshots for funnel, cohort retention, segmentation, and product conversion charts.
+- Добавить A/B-test design для ключевых гипотез.
+- Расширить модель без leakage.
+- Добавить больше user-level features.
+- Автоматизировать обновление BI-витрин.
+- Добавить отдельные screenshots для funnel, cohort retention, segmentation и product conversion.
 
-## Resume Bullets
+## Формулировки для резюме
 
-Product Analyst Intern:
+Для стажировки Product Analyst:
 
-- Built an end-to-end e-commerce product analytics case covering funnel analysis, cohort retention, segmentation, and BI dashboarding.
-- Designed product metrics for `view -> cart -> purchase`, abandoned carts, repeat purchase behavior, and category/brand conversion diagnostics.
-- Translated dashboard findings into product hypotheses for checkout, category performance, retention, and A/B testing.
+- Собрал end-to-end e-commerce analytics case: funnel analysis, cohort retention, segmentation и BI-dashboard.
+- Спроектировал продуктовые метрики для `view -> cart -> purchase`, abandoned carts, repeat purchase behavior и category/brand conversion diagnostics.
+- Перевел выводы dashboard в продуктовые гипотезы по checkout, категориям, удержанию и A/B-тестам.
 
-Data Analyst Intern:
+Для стажировки Data Analyst:
 
-- Built a DuckDB-based analytical layer with fact tables, sessionization logic, funnel marts, retention marts, and product conversion marts.
-- Developed Python ETL, data checks, BI CSV exports, model features, and pytest coverage for the analytical pipeline.
-- Trained and evaluated baseline purchase propensity models with time-based validation and top-decile scoring metrics.
+- Построил аналитический слой в DuckDB: fact tables, sessionization, funnel marts, retention marts и product conversion marts.
+- Реализовал Python ETL, data checks, BI CSV exports, model features и pytest-покрытие аналитического pipeline.
+- Обучил и оценил baseline purchase propensity models с time-based validation и top-decile scoring metrics.
 
-## Interview Story
+## Рассказ о проекте на интервью
 
-This project is an e-commerce product analytics case built from public event data. I started with raw CSV events, implemented ETL and data validation, then built a DuckDB SQL layer with event, session, funnel, retention, and product conversion marts. After that I created notebooks for KPI overview, funnel analysis, cohort retention, segmentation, and a baseline purchase propensity model. The final output is a Yandex DataLens dashboard that shows GMV, purchase conversion, cart-to-purchase conversion, abandoned carts, cohort retention, category drop-off, and model deciles. The project does not claim measured business uplift; instead, it turns observed product behavior into clear hypotheses that could be tested with A/B experiments or additional business data.
+Это e-commerce product analytics case на публичных event-data. Я начал с сырых CSV-событий, реализовал ETL и проверки данных, затем построил SQL-слой в DuckDB: events, sessions, funnel, retention и product conversion marts. После этого подготовил notebooks для KPI overview, funnel analysis, cohort retention, segmentation и baseline purchase propensity model. Финальный результат — dashboard в Yandex DataLens, который показывает GMV, конверсию в покупку, cart-to-purchase conversion, abandoned carts, cohort retention, category drop-off и model deciles. Проект не заявляет измеренный бизнес-эффект: он превращает наблюдаемое поведение пользователей в понятные продуктовые гипотезы, которые можно проверять через A/B-тесты или дополнительные данные.
