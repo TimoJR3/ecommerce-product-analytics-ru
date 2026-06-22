@@ -1,11 +1,10 @@
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 import duckdb
 
 from ecommerce_analytics.config import MARTS_DATA_DIR, PROCESSED_DATA_DIR, PROJECT_ROOT
 from ecommerce_analytics.logging_utils import get_logger
-
 
 logger = get_logger(__name__)
 
@@ -13,11 +12,11 @@ SQL_DIR = PROJECT_ROOT / "sql"
 EVENTS_PARQUET = PROCESSED_DATA_DIR / "events_clean.parquet"
 MARTS_DATABASE = MARTS_DATA_DIR / "ecommerce.duckdb"
 SQL_SCRIPTS = [
-    "01_create_fct_events.sql",
-    "02_create_fct_sessions.sql",
-    "03_create_mart_funnel_daily.sql",
-    "04_create_mart_retention.sql",
-    "05_create_mart_product_conversion.sql",
+    "staging/01_create_fct_events.sql",
+    "marts/02_create_fct_sessions.sql",
+    "marts/03_create_mart_funnel_daily.sql",
+    "marts/04_create_mart_retention.sql",
+    "marts/05_create_mart_product_conversion.sql",
 ]
 EXPORT_TABLES = [
     "mart_funnel_daily",

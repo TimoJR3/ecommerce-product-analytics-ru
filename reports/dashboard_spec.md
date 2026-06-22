@@ -11,14 +11,14 @@ Dashboard в Yandex DataLens состоит из управленческого 
 - GMV;
 - конверсия в покупку;
 - конверсия из корзины в покупку;
-- доля брошенных корзин;
+- доля сессий с корзиной без покупки;
 - количество покупок;
 - количество сессий.
 
 Рекомендуемые источники:
 
 - `datalens_funnel_daily.csv` для GMV и событийной конверсии;
-- `datalens_sessions_summary.csv` для сессионных показателей и abandoned cart share.
+- `datalens_sessions_summary.csv` для сессионных показателей и доли сессий с корзиной без покупки.
 
 ## Блок funnel и category conversion
 

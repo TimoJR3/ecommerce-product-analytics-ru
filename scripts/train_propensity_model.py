@@ -1,6 +1,5 @@
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
@@ -18,7 +17,6 @@ from ecommerce_analytics.modeling import (
     train_baseline_model,
     train_tree_model,
 )
-
 
 logger = get_logger(__name__)
 

@@ -16,9 +16,22 @@ from ecommerce_analytics.config import MARTS_DATA_DIR, REPORTS_DIR
 from ecommerce_analytics.features import FEATURE_COLUMNS, TARGET_COLUMN
 from ecommerce_analytics.metrics import safe_divide
 
-
 METRICS_PATH = REPORTS_DIR / "propensity_metrics.json"
 SCORES_PATH = MARTS_DATA_DIR / "propensity_scores.parquet"
+LEAKAGE_COLUMNS = {
+    TARGET_COLUMN,
+    "purchases_cnt",
+    "purchase_sessions_cnt",
+    "revenue",
+    "gmv",
+    "order_month",
+}
+
+
+def validate_no_target_leakage(feature_columns: list[str]) -> None:
+    leaked_columns = sorted(set(feature_columns) & LEAKAGE_COLUMNS)
+    if leaked_columns:
+        raise ValueError(f"Potential target leakage columns: {', '.join(leaked_columns)}")
 
 
 def make_time_split(
@@ -43,6 +56,7 @@ def train_baseline_model(
     feature_columns: list[str] = FEATURE_COLUMNS,
     target_column: str = TARGET_COLUMN,
 ) -> Pipeline:
+    validate_no_target_leakage(feature_columns)
     model = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
@@ -62,6 +76,7 @@ def train_tree_model(
     feature_columns: list[str] = FEATURE_COLUMNS,
     target_column: str = TARGET_COLUMN,
 ) -> Pipeline:
+    validate_no_target_leakage(feature_columns)
     model = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),

@@ -1,6 +1,5 @@
-from pathlib import Path
 import sys
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
@@ -13,7 +12,6 @@ import pandas as pd
 
 from ecommerce_analytics.config import MARTS_DATA_DIR
 from ecommerce_analytics.logging_utils import get_logger
-
 
 logger = get_logger(__name__)
 
@@ -116,6 +114,18 @@ def find_first_column(data: pd.DataFrame, candidates: list[str]) -> str | None:
     return None
 
 
+def assign_score_deciles(scores: pd.Series) -> pd.Series:
+    if scores.empty:
+        return pd.Series(dtype="int64", index=scores.index)
+
+    ranks = scores.rank(method="first", ascending=True)
+    rows_cnt = len(scores)
+    if rows_cnt == 1:
+        return pd.Series(10, index=scores.index, dtype="int64")
+
+    return (1 + ((ranks - 1) * 9 / (rows_cnt - 1)).astype(int)).clip(1, 10)
+
+
 def read_propensity_scores() -> pd.DataFrame | None:
     if PROPENSITY_SCORES_PATH.exists():
         return pd.read_parquet(PROPENSITY_SCORES_PATH)
@@ -167,11 +177,7 @@ def export_propensity_deciles() -> None:
         return
 
     data = data.copy()
-    data["score_decile"] = pd.qcut(
-        data[score_column].rank(method="first", ascending=True),
-        q=10,
-        labels=list(range(1, 11)),
-    )
+    data["score_decile"] = assign_score_deciles(data[score_column])
 
     aggregations = {
         target_column: ["count", "sum", "mean"],

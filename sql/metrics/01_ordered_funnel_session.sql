@@ -1,12 +1,10 @@
-CREATE OR REPLACE TABLE fct_sessions AS
-WITH ordered_events AS (
+-- Grain: one row = one funnel step.
+-- Purpose: ordered session-level funnel using the same source/fallback sessionization rule as fct_sessions.
+WITH base_events AS (
     SELECT
         event_time,
         event_type,
         product_id,
-        category_id,
-        category_code,
-        price,
         user_id,
         NULLIF(TRIM(CAST(user_session AS VARCHAR)), '') AS source_session_id,
         LAG(event_time) OVER (
@@ -27,11 +25,10 @@ marked_events AS (
                 THEN 1
             ELSE 0
         END AS derived_session_start
-    FROM ordered_events
+    FROM base_events
 ),
-sessionized_events AS (
+ordered_events AS (
     SELECT
-        *,
         CASE
             WHEN source_session_id IS NOT NULL THEN source_session_id
             ELSE CONCAT(
@@ -46,24 +43,30 @@ sessionized_events AS (
                     ) AS VARCHAR
                 )
             )
-        END AS session_id
+        END AS session_id,
+        user_id,
+        event_time,
+        event_type
     FROM marked_events
+),
+step_times AS (
+    SELECT
+        session_id,
+        user_id,
+        MIN(CASE WHEN event_type = 'view' THEN event_time END) AS view_time,
+        MIN(CASE WHEN event_type = 'cart' THEN event_time END) AS cart_time,
+        MIN(CASE WHEN event_type = 'purchase' THEN event_time END) AS purchase_time
+    FROM ordered_events
+    GROUP BY session_id, user_id
 )
-SELECT
-    session_id,
-    user_id,
-    MIN(event_time) AS session_start,
-    MAX(event_time) AS session_end,
-    COUNT(*) AS events_cnt,
-    SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END) AS views_cnt,
-    SUM(CASE WHEN event_type = 'cart' THEN 1 ELSE 0 END) AS carts_cnt,
-    SUM(CASE WHEN event_type = 'purchase' THEN 1 ELSE 0 END) AS purchases_cnt,
-    MAX(CASE WHEN event_type = 'purchase' THEN 1 ELSE 0 END) AS purchase_flag,
-    SUM(CASE WHEN event_type = 'purchase' THEN price ELSE 0 END) AS revenue,
-    DATE_DIFF('minute', MIN(event_time), MAX(event_time)) AS session_duration_minutes,
-    COUNT(DISTINCT product_id) AS distinct_products_cnt,
-    COUNT(DISTINCT category_id) AS distinct_categories_cnt
-FROM sessionized_events
-GROUP BY
-    session_id,
-    user_id;
+SELECT 'view' AS step, COUNT(*) AS sessions_cnt
+FROM step_times
+WHERE view_time IS NOT NULL
+UNION ALL
+SELECT 'cart' AS step, COUNT(*) AS sessions_cnt
+FROM step_times
+WHERE view_time IS NOT NULL AND cart_time >= view_time
+UNION ALL
+SELECT 'purchase' AS step, COUNT(*) AS sessions_cnt
+FROM step_times
+WHERE view_time IS NOT NULL AND cart_time >= view_time AND purchase_time >= cart_time;

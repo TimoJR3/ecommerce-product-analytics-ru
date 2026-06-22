@@ -1,3 +1,5 @@
+-- Grain: one row = one cleaned event from data/processed/events_clean.parquet.
+-- Purpose: create event-level fact table with event_date for downstream marts.
 CREATE OR REPLACE TABLE fct_events AS
 SELECT
     CAST(event_time AS TIMESTAMP) AS event_time,
