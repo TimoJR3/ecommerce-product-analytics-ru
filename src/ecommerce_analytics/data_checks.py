@@ -2,7 +2,6 @@ from collections.abc import Iterable
 
 import pandas as pd
 
-
 REQUIRED_EVENT_COLUMNS = {
     "event_time",
     "event_type",

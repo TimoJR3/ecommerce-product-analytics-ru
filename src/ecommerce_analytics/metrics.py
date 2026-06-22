@@ -45,3 +45,19 @@ def calculate_abandoned_cart_share(
     sessions_with_cart = sessions[sessions[carts_column] > 0]
     abandoned_sessions = sessions_with_cart[sessions_with_cart[purchases_column] == 0]
     return safe_divide(len(abandoned_sessions), len(sessions_with_cart))
+
+
+def calculate_aov(revenue: float, orders_cnt: int) -> float:
+    return safe_divide(revenue, orders_cnt)
+
+
+def calculate_arpu(revenue: float, active_users_cnt: int) -> float:
+    return safe_divide(revenue, active_users_cnt)
+
+
+def calculate_arppu(revenue: float, paying_users_cnt: int) -> float:
+    return safe_divide(revenue, paying_users_cnt)
+
+
+def calculate_purchase_frequency(orders_cnt: int, paying_users_cnt: int) -> float:
+    return safe_divide(orders_cnt, paying_users_cnt)

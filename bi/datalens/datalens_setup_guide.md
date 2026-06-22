@@ -124,7 +124,7 @@ CSV сохраняются в UTF-8.
 Вычисляемые поля:
 
 - `Конверсия сессии в покупку` = `SUM([purchase_sessions_cnt]) / SUM([sessions_cnt])`
-- `Доля брошенных корзин` = `SUM([abandoned_cart_sessions_cnt]) / SUM([cart_sessions_cnt])`
+- `Доля сессий с корзиной без покупки` = `SUM([abandoned_cart_sessions_cnt]) / SUM([cart_sessions_cnt])`
 - `GMV` = `SUM([revenue])`
 
 ### Датасет `datalens_propensity_deciles`
@@ -159,14 +159,14 @@ CSV сохраняются в UTF-8.
 Используйте datasets:
 
 - `datalens_funnel_daily` для purchase conversion rate, cart-to-purchase rate и GMV;
-- `datalens_sessions_summary` для abandoned cart share.
+- `datalens_sessions_summary` для session-level доли сессий с корзиной без покупки.
 
 Чарты:
 
 - KPI `Конверсия просмотра в покупку`
 - KPI `Конверсия корзины в покупку`
 - KPI `GMV`
-- KPI `Доля брошенных корзин`
+- KPI `Доля сессий с корзиной без покупки`
 
 ### Funnel view -> cart -> purchase
 
@@ -274,7 +274,7 @@ python scripts/export_for_datalens.py
 - KPI: purchase conversion rate;
 - KPI: cart-to-purchase rate;
 - KPI: GMV;
-- KPI: abandoned cart share;
+- KPI: доля сессий с корзиной без покупки;
 - funnel `view -> cart -> purchase`;
 - bar chart по `category_code`;
 - table проблемных категорий с высоким drop-off.

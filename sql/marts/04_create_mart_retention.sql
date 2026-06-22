@@ -1,3 +1,5 @@
+-- Grain: one row = one first-purchase cohort month x order month.
+-- Purpose: calendar monthly purchase retention by first purchase cohort.
 CREATE OR REPLACE TABLE mart_retention AS
 WITH purchases AS (
     SELECT

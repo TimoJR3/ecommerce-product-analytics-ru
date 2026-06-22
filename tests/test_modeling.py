@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from ecommerce_analytics.features import FEATURE_COLUMNS
 from ecommerce_analytics.modeling import (
@@ -7,6 +8,7 @@ from ecommerce_analytics.modeling import (
     make_time_split,
     train_baseline_model,
     train_tree_model,
+    validate_no_target_leakage,
 )
 
 
@@ -73,3 +75,8 @@ def test_modeling_pipeline_on_small_dataframe() -> None:
     assert "pr_auc" in baseline_metrics
     assert "precision_at_top_10_percent" in tree_metrics
     assert "purchase_capture_rate_at_top_10_percent" in tree_metrics
+
+
+def test_validate_no_target_leakage_rejects_purchase_features() -> None:
+    with pytest.raises(ValueError, match="Potential target leakage"):
+        validate_no_target_leakage(["views_cnt", "purchases_cnt"])

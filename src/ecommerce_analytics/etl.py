@@ -1,12 +1,11 @@
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import pandas as pd
 
 from ecommerce_analytics.config import PROCESSED_DATA_DIR, RAW_DATA_DIR
 from ecommerce_analytics.data_checks import REQUIRED_EVENT_COLUMNS, find_missing_columns
 from ecommerce_analytics.logging_utils import get_logger
-
 
 logger = get_logger(__name__)
 PROCESSED_EVENTS_FILE = PROCESSED_DATA_DIR / "events_clean.parquet"

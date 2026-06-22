@@ -5,7 +5,6 @@ import pandas as pd
 
 from ecommerce_analytics.build_marts import MARTS_DATABASE
 
-
 FEATURE_COLUMNS = [
     "session_duration_minutes",
     "events_cnt",

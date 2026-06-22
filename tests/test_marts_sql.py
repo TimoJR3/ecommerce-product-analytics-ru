@@ -122,3 +122,54 @@ def test_mart_funnel_daily_is_created(tmp_path: Path) -> None:
     build_marts(events_parquet=events_path, database_path=database_path, marts_dir=tmp_path)
 
     assert table_exists(database_path, "mart_funnel_daily")
+
+
+def test_sessionization_boundary_for_missing_source_session(tmp_path: Path) -> None:
+    events_path = tmp_path / "events_clean.parquet"
+    database_path = tmp_path / "ecommerce.duckdb"
+    marts_dir = tmp_path / "marts"
+    events = pd.DataFrame(
+        [
+            {
+                "event_time": pd.Timestamp("2020-01-01 10:00:00"),
+                "event_type": "view",
+                "product_id": 1,
+                "category_id": 10,
+                "category_code": "beauty",
+                "brand": "brand_a",
+                "price": 10.0,
+                "user_id": 100,
+                "user_session": "",
+            },
+            {
+                "event_time": pd.Timestamp("2020-01-01 10:30:00"),
+                "event_type": "cart",
+                "product_id": 1,
+                "category_id": 10,
+                "category_code": "beauty",
+                "brand": "brand_a",
+                "price": 10.0,
+                "user_id": 100,
+                "user_session": "",
+            },
+            {
+                "event_time": pd.Timestamp("2020-01-01 11:01:00"),
+                "event_type": "view",
+                "product_id": 2,
+                "category_id": 10,
+                "category_code": "beauty",
+                "brand": "brand_a",
+                "price": 20.0,
+                "user_id": 100,
+                "user_session": "",
+            },
+        ]
+    )
+    events.to_parquet(events_path, index=False)
+
+    build_marts(events_parquet=events_path, database_path=database_path, marts_dir=marts_dir)
+
+    with duckdb.connect(str(database_path)) as connection:
+        sessions_cnt = connection.execute("SELECT COUNT(*) FROM fct_sessions").fetchone()[0]
+
+    assert sessions_cnt == 2
