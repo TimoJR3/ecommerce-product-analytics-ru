@@ -1,5 +1,35 @@
 # Product Funnel & Retention Command Center for E-commerce
 
+## Что показывает проект
+
+Проект показывает, как из сырых e-commerce событий собрать воспроизводимый аналитический контур для продуктовых решений. В фокусе — путь пользователя `view -> cart -> purchase`, потери на шагах воронки, retention покупательских когорт и различия между категориями, брендами и пользовательскими сегментами.
+
+В репозитории есть SQL-витрины, Python ETL, проверки качества данных, notebooks для анализа, baseline scoring model и dashboard в Yandex DataLens. Выводы сформулированы как аналитические наблюдения и гипотезы, а не как доказанный бизнес-эффект.
+
+## Что я сделал как аналитик
+
+- Разобрал event-data и зафиксировал grain ключевых таблиц: события, сессии, дневная воронка, retention и product conversion.
+- Спроектировал SQL-витрины для funnel, retention, revenue, repeat purchase и product/category diagnostics.
+- Реализовал sessionization, data quality checks, BI exports и воспроизводимый pipeline на Python.
+- Посчитал продуктовые метрики: conversion, cart-to-purchase, drop-off, cohort retention, repeat purchase и GMV.
+- Собрал dashboard-слой и связал метрики с продуктовыми гипотезами для дальнейшей проверки.
+
+## Какие задачи стажера покрывает проект
+
+- **SQL-витрины** — staging, marts, metrics, quality и validation слои для DuckDB.
+- **Расчет продуктовых метрик** — conversion, GMV, retention, repeat purchase и cart abandonment.
+- **Funnel/drop-off** — анализ переходов `view -> cart -> purchase` на event-level и session-level.
+- **Retention/cohort** — когорты по месяцу первой покупки и динамика удержания.
+- **Dashboard** — BI-представление в Yandex DataLens с KPI, воронкой, retention и segment diagnostics.
+- **Формулирование гипотез** — выводы переведены в проверяемые продуктовые гипотезы без заявления causal uplift.
+
+## Ограничения анализа
+
+- Это не causal analysis: расчеты описывают наблюдаемое поведение, но не доказывают причину изменений.
+- Выводы требуют A/B-теста, дополнительных данных или качественного исследования перед продуктовым решением.
+- Dashboard и модель помогают находить зоны внимания и гипотезы, а не доказывают коммерческий эффект.
+- Проект не утверждает внедрение в бизнес, рост выручки или measured uplift.
+
 ## Обзор проекта
 
 Это портфолио-проект по продуктовой аналитике e-commerce event-data. Проект показывает полный аналитический контур: ETL, SQL-витрины, sessionization, анализ воронки `view -> cart -> purchase`, cohort retention, сегментацию пользователей, baseline purchase propensity model и BI-dashboard в Yandex DataLens.
@@ -74,6 +104,14 @@
 - [docs/schema.md](docs/schema.md)
 - [docs/sessionization.md](docs/sessionization.md)
 
+SQL-слой разложен по назначению:
+
+- `sql/staging/` — очистка и нормализация event-level данных;
+- `sql/marts/` — аналитические витрины для сессий, воронки, retention и product conversion;
+- `sql/metrics/` — отдельные запросы для продуктовых метрик и sanity checks;
+- `sql/quality/` — проверки аномалий и качества событий;
+- `sql/validation/` — контрольные проверки собранных витрин.
+
 ## Data quality
 
 Data quality слой проверяет обязательные поля, допустимые event names, дубли, отрицательные цены, purchase без товара и пропуски user/session.
@@ -114,11 +152,9 @@ Retention считается по месяцу первой покупки. Ви
 - [sql/marts/04_create_mart_retention.sql](sql/marts/04_create_mart_retention.sql)
 - [notebooks/01_product_analysis.ipynb](notebooks/01_product_analysis.ipynb)
 
-Отдельный screenshot cohort-графика:
+![Cohort retention table and retention curve](docs/images/cohort_retention.png)
 
-`[ADD COHORT CHART]`
-
-Этот screenshot должен показывать cohort heatmap или retention curve из dashboard или notebook.
+Подпись: screenshot показывает блок cohort retention из dashboard: таблицу удержания по месяцу первой покупки и retention curve по когортам. Для Product/Data Analyst это важно, потому что retention переводит разовые покупки в вопрос повторной ценности. По текущему снимку видно аналитическое наблюдение: удержание после первого месяца снижается, поэтому повторные покупки стоит разбирать отдельными гипотезами и проверками.
 
 ## Сегментация
 
@@ -131,9 +167,9 @@ Retention считается по месяцу первой покупки. Ви
 
 Сегментация помогает перейти от агрегированных KPI к продуктовым гипотезам: какие пользователи, товары, категории или бренды требуют более глубокого анализа.
 
-Отдельный screenshot сравнения сегментов:
+![Segment comparison dashboard panels](docs/images/segment_comparison.png)
 
-`[ADD SEGMENT COMPARISON SCREENSHOT]`
+Подпись: screenshot показывает сравнение категорий, товаров с высоким интересом и слабой покупкой, а также блоки dashboard для диагностики drop-off. Для Product/Data Analyst это важно, потому что средняя конверсия скрывает различия между сегментами. Осторожный вывод: категории и бренды с высоким traffic и низкой conversion стоит проверять на уровне цены, карточки товара, наличия и промо-механик.
 
 ## Dashboard
 
@@ -154,7 +190,7 @@ Dashboard собран в Yandex DataLens и показывает проект �
 
 ![Обзор dashboard в Yandex DataLens](docs/images/dashboard_overview.png)
 
-Подпись: screenshot показывает основной dashboard в Yandex DataLens: KPI-карточки, конверсию по категориям, cohort retention, децильный график скоринга и таблицы drop-off. Это подтверждает, что проект не ограничивается ноутбуками и включает BI-слой, важный для роли Product/Data Analyst.
+Подпись: screenshot показывает основной dashboard в Yandex DataLens: KPI-карточки, конверсию по категориям, cohort retention, децильный график скоринга и таблицы drop-off. Это подтверждает, что проект не ограничивается notebooks и включает BI-слой, важный для роли Product/Data Analyst. Dashboard помогает быстро увидеть зоны диагностики, но сам по себе не доказывает причинный эффект изменений.
 
 Инструкция по сборке в Yandex DataLens:
 
@@ -203,6 +239,8 @@ pip install -r requirements.txt
 data/raw/
 ```
 
+Сырые данные не коммитятся в Git из-за размера. После добавления raw CSV pipeline создает processed-файлы, DuckDB marts и CSV-экспорты для Yandex DataLens в `data/processed/` и `data/marts/`.
+
 Запустить pipeline:
 
 ```powershell
@@ -220,6 +258,8 @@ python scripts/export_for_datalens.py
 python -m pytest
 python -m ruff check .
 ```
+
+`scripts/verify_project.py` запускает pytest-проверки проекта. Линтер запускается отдельно командой `python -m ruff check .`.
 
 Открыть ноутбуки:
 
@@ -270,11 +310,10 @@ jupyter notebook notebooks/02_propensity_model.ipynb
 
 ## Дальнейшие шаги
 
-- Добавить A/B-test design для ключевых гипотез.
-- Расширить модель без leakage.
-- Добавить больше user-level features.
+- Расширить дизайн экспериментов для ключевых гипотез.
+- Развить модель без leakage и расширить набор user-level features.
 - Автоматизировать обновление BI-витрин.
-- Добавить отдельные screenshots для funnel, cohort retention, segmentation и product conversion.
+- Расширить dashboard views для funnel и product conversion diagnostics.
 
 Важно по модели: текущий скоринг использует признаки полной сессии, поэтому подходит для постсессионной аналитической диагностики и сравнения децилей. Для real-time приоритизации до покупки нужно собрать отдельный набор признаков только из событий, доступных на момент скоринга.
 

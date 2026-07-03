@@ -1,116 +1,72 @@
 # Аудит после доработок
 
-## Итог
+## Что было плохо до исправлений
 
-Проект стал методологически сильнее и лучше подходит для демонстрации на стажировку Product / Data Analyst. Были закрыты Critical / High / Medium проблемы из первичного аудита: добавлены документы по источнику данных, grain, data dictionary, sessionization, metric dictionary, product hypotheses, experiment design, data quality report, ordered funnel, дополнительные тесты и reproducibility scripts.
+- В репозитории были закоммичены IDE-файлы `.idea/`, которые не относятся к портфолио и создают ощущение неаккуратной структуры.
+- `.gitignore` не игнорировал `.idea/`, поэтому IDE-артефакты могли вернуться в git.
+- В README оставались явные маркеры для будущих screenshots по cohort retention и segment comparison.
+- Визуальные блоки retention и segmentation были заявлены текстом, но не были подкреплены отдельными screenshots.
+- В README не хватало короткого recruiter-facing блока: что показывает проект, что сделано как аналитик, какие задачи стажера покрываются и какие ограничения есть у анализа.
+- В дальнейших шагах были формулировки, похожие на незавершенные пометки по screenshots.
 
-## Соответствие README коду
+## Что исправлено
 
-- README ссылается на существующие файлы.
-- Все image links в README проверены.
-- Числа в README соответствуют текущему dashboard/KPI snapshot:
-  - GMV: 6 348 267,70;
-  - conversion в покупку: 13,32%;
-  - cart-to-purchase: 22,75%;
-  - event-level cart-to-purchase drop-off: 77,25%;
-  - session-level доля сессий с корзиной без покупки: 87,21%.
-- README явно указывает ограничения и не заявляет measured uplift.
+- Удалена tracked-директория `.idea/`.
+- В `.gitignore` добавлено правило `.idea/`.
+- README усилен в начале блоками:
+  - `Что показывает проект`;
+  - `Что я сделал как аналитик`;
+  - `Какие задачи стажера покрывает проект`;
+  - `Ограничения анализа`.
+- Маркеры в README заменены на реальные изображения из dashboard:
+  - `docs/images/cohort_retention.png`;
+  - `docs/images/segment_comparison.png`.
+- Рядом со screenshots добавлены подписи: что показано, почему это важно для Product/Data Analyst и какой осторожный вывод можно сделать.
+- В README добавлено краткое описание SQL-слоев: `staging`, `marts`, `metrics`, `quality`, `validation`.
+- Раздел запуска уточняет, что raw CSV нужно положить в `data/raw/`, а `scripts/verify_project.py` запускает pytest; ruff запускается отдельной командой.
+- Дальнейшие шаги переформулированы как roadmap без тональности незавершенных пометок.
+- Проверены markdown-ссылки README: локальные targets существуют.
+- README очищен от незакрытых служебных маркеров и формулировок, похожих на черновые пометки.
 
-## SQL grain
+## Какие файлы изменены
 
-- `sql/staging/01_create_fct_events.sql`: grain = одно событие.
-- `sql/marts/02_create_fct_sessions.sql`: grain = одна аналитическая сессия.
-- `sql/marts/03_create_mart_funnel_daily.sql`: grain = день x категория x бренд.
-- `sql/marts/04_create_mart_retention.sql`: grain = cohort month x order month.
-- `sql/marts/05_create_mart_product_conversion.sql`: grain = товар x категория x бренд.
+- `.gitignore` — добавлено `.idea/`.
+- `README.md` — усилена структура для рекрутера и технического интервьюера, добавлены реальные screenshots и пояснения.
+- `AUDIT_AFTER.md` — обновлен под фактическое состояние текущего аудита.
+- `docs/images/cohort_retention.png` — новый crop из существующего dashboard screenshot с cohort retention table и retention curve.
+- `docs/images/segment_comparison.png` — новый crop из существующего dashboard screenshot с category/segment diagnostics.
+- `.idea/*` — удалены из tracked-файлов репозитория.
 
-## JOIN cardinality
+## Проверки
 
-- Добавлена функция `check_merge_cardinality`.
-- Добавлен тест на many-to-one violation.
-- Документ `docs/schema.md` предупреждает о double counting revenue после JOIN session-level к event-level таблицам.
-
-## Ordered funnel
-
-- Добавлен SQL `sql/metrics/01_ordered_funnel_session.sql`.
-- Добавлена функция `calculate_ordered_funnel`.
-- Добавлен тест, который отличает ordered funnel от unordered funnel.
-
-## Retention
-
-- Retention denominator описан в `docs/metric_dictionary.md`.
-- Добавлена функция `calculate_retention_denominator`.
-- Добавлен тест на unique users в cohort denominator.
-
-## Sessionization
-
-- Добавлен документ `docs/sessionization.md`.
-- В тестах проверена граница 30 минут:
-  - ровно 30 минут остается в той же сессии;
-  - больше 30 минут создает новую сессию.
-
-## Data leakage
-
-- В modeling добавлена проверка `validate_no_target_leakage`.
-- Запрещены очевидные target-derived признаки: `purchase_flag`, `purchases_cnt`, `revenue` и близкие поля.
-- Документация фиксирует, что propensity model — это session-level scoring по уже наблюдаемому поведению, а не causal proof и не pre-session prediction.
-
-## Тесты
-
-Фактически выполнено:
+Фактически запускалось в локальном `.venv`:
 
 ```powershell
+python -m pip install -r requirements.txt
 python -m pytest
 python -m ruff check .
-python scripts\verify_project.py
-python scripts\build_project.py --skip-etl --skip-bi-export
+python scripts/verify_project.py
+python scripts/build_project.py
 ```
 
-Результат:
+Результаты:
 
-- pytest: 34 passed;
-- ruff: all checks passed;
-- build_project smoke: успешно пересобрал DuckDB marts без ETL и BI export.
+- `pip install -r requirements.txt` — успешно.
+- `python -m pytest` — `37 passed in 3.98s`.
+- `python -m ruff check .` — `All checks passed!`.
+- `python scripts/verify_project.py` — `37 passed in 3.97s`.
+- `python scripts/build_project.py` — не завершился из-за отсутствия raw CSV: ETL нашел `0` CSV-файлов и остановился с сообщением `В data/raw/ не найдены CSV-файлы. Положите сырые файлы Kaggle в data/raw/ и запустите ETL повторно.`
+- README links check — проверено 25 markdown-ссылок, локальные targets существуют.
+- README image check — подключены `docs/images/cohort_retention.png`, `docs/images/segment_comparison.png`, `docs/images/dashboard_overview.png`.
+- `.idea/*` удалены из рабочей копии и будут удалены из Git в финальном коммите; `.gitignore` содержит `.idea/`.
 
-## Dashboard
+## Что осталось проверить вручную
 
-- Dashboard screenshot сохранен в `docs/images/dashboard_overview.png`.
-- DataLens setup guide существует.
-- BI export использует aggregated propensity deciles вместо большого session-level файла.
-- Dashboard нельзя создать автоматически, это явно описано.
+- Полный запуск `python scripts/build_project.py` на реальных raw CSV после размещения Kaggle CSV-файлов в `data/raw/`.
+- Визуальную сборку dashboard в Yandex DataLens по инструкции `bi/datalens/datalens_setup_guide.md`.
+- Актуальность чисел на dashboard после пересборки marts на свежем raw dataset.
+- Рендеринг README screenshots уже на странице GitHub после push.
 
-## Зависимости
+## Итоговая оценка
 
-- `ruff` добавлен в `requirements.txt`.
-- `pyproject.toml` содержит pytest и ruff configuration.
-- `.env.example` добавлен, секреты не используются.
-
-## Неиспользуемые или спорные файлы
-
-- `main.py` пустой и может быть удален позже как Low priority cleanup.
-- `assets/photo_2026-05-10_19-00-07.jpg` дублирует dashboard screenshot с неинформативным именем. Не удалялся, чтобы не потерять исходный screenshot.
-
-## Лицензия
-
-- Лицензия исходного dataset не утверждается в проекте как факт.
-- В `docs/data_source.md` указано, что условия использования нужно проверять на странице Kaggle перед распространением данных.
-- В репозитории нет отдельного `LICENSE` для кода проекта. Это Low priority, но перед публичным продвижением стоит выбрать лицензию.
-
-## Остаточные ограничения
-
-- Не выполнялся полный fresh install в новом venv из-за локального окружения и ранее известного риска Windows long path для `jupyter`.
-- Не запускался полный `python scripts/build_project.py` с ETL, чтобы не трогать raw CSV и не пересобирать все тяжелые данные.
-- Не запускалось повторное обучение модели в этом этапе, так как оно вторично и может быть долгим на 4,5 млн сессий.
-- Не проверялась интерактивная сборка dashboard в Yandex DataLens.
-
-## Итоговая оценка готовности
-
-- ETL: готов.
-- SQL: готов и структурирован.
-- Data quality: улучшено, есть report и тесты.
-- Funnel: есть unordered и ordered логика.
-- Retention: методология описана и покрыта тестами.
-- Metrics: добавлен словарь и функции ARPU/AOV/ARPPU.
-- ML: оставлен вторичным, добавлен leakage guard.
-- Dashboard: готов как ручной BI layer с инструкцией.
-- README: усилен для интервью и портфолио.
+Репозиторий стал заметно аккуратнее как портфолио-кейс: IDE-мусор убран, README закрывает ожидания рекрутера и технического интервьюера, screenshots больше не выглядят как незавершенные пометки, а ограничения анализа сформулированы честно. Проект не заявляет внедрение, causal uplift или рост выручки; выводы остаются аналитическими наблюдениями и гипотезами для дальнейшей проверки.
