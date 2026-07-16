@@ -1,129 +1,62 @@
-# Спецификация dashboard
+# Dashboard specification v2
 
-Dashboard в Yandex DataLens состоит из управленческого и аналитического блоков. Все элементы строятся на CSV-экспортах из `data/marts/`.
+## Filters
 
-## Блок KPI
+- Date.
+- Category / brand только с отдельным значением «не заполнено».
+- User segment.
+- Product id.
 
-Цель блока — дать быстрый обзор состояния воронки и продаж.
+## Page 1 — Executive KPI
 
-Показатели:
+Карточки:
 
-- GMV;
-- конверсия в покупку;
-- конверсия из корзины в покупку;
-- доля сессий с корзиной без покупки;
-- количество покупок;
-- количество сессий.
+- sessions: `SUM(sessions_cnt)`;
+- purchase sessions: `SUM(purchase_sessions_cnt)`;
+- session purchase rate: `SUM(purchase_sessions_cnt) / SUM(sessions_cnt)`;
+- GMV: `SUM(gmv)`;
+- avg purchase-session value: `SUM(gmv) / SUM(purchase_sessions_cnt)`.
 
-Рекомендуемые источники:
+Источники: `datalens_kpi_daily.csv`, `datalens_sessions_summary.csv`.
 
-- `datalens_funnel_daily.csv` для GMV и событийной конверсии;
-- `datalens_sessions_summary.csv` для сессионных показателей и доли сессий с корзиной без покупки.
+## Page 2 — Ordered funnel
 
-## Блок funnel и category conversion
+- Dimension: `step`, sort by `step_order`.
+- Measure: `SUM(sessions_cnt)`.
+- Step rate: `SUM(sessions_cnt) / SUM(previous_step_sessions_cnt)`.
+- Total rate: `SUM(sessions_cnt) / SUM(first_step_sessions_cnt)`.
 
-Цель блока — показать путь `view -> cart -> purchase` и различия между категориями и брендами.
+Источник: `datalens_ordered_funnel_daily.csv`.
 
-Чарты:
+## Page 3 — Trends
 
-- funnel chart `view -> cart -> purchase`;
-- bar chart конверсии по `category_code`;
-- bar chart или таблица по `brand`;
-- таблица категорий с высоким traffic и низкой conversion.
+- Weekly GMV.
+- Weekly weighted session purchase rate.
+- Показывать numerator и denominator в tooltip.
 
-Основные поля:
+Источник: `datalens_kpi_daily.csv`.
 
-- `event_date`;
-- `category_code`;
-- `brand`;
-- `views_cnt`;
-- `carts_cnt`;
-- `purchases_cnt`;
-- `revenue`.
+## Page 4 — Retention / repeat
 
-## Блок retention
+- Heatmap: cohort month × `months_since_first_purchase`.
+- Retention: `SUM(active_users) / SUM(cohort_size)`.
+- Исключать incomplete calendar month при сравнении.
+- Repeat 30d: `SUM(repeat_buyers_30d_cnt) / SUM(eligible_30d_buyers_cnt)`.
 
-Цель блока — показать, как меняется повторная активность покупательских когорт.
+Источники: `datalens_retention.csv`, `datalens_repeat_purchase.csv`.
 
-Чарты:
+## Page 5 — Segments / products
 
-- cohort retention heatmap;
-- retention curve по номеру месяца после первой покупки.
+- Users and observed GMV by segment.
+- Scatter: view sessions × same-product purchase rate.
+- Table high-traffic / low-conversion products.
 
-Источник:
+Источники: `datalens_user_segments.csv`,
+`datalens_ordered_product_funnel.csv`.
 
-- `datalens_retention.csv`
+## Required labels
 
-Основные поля:
-
-- `cohort_month`;
-- `order_month`;
-- `months_since_first_purchase`;
-- `active_users`;
-- `cohort_size`;
-- `retention_rate`.
-
-## Блок propensity scoring
-
-Цель блока — показать качество ранжирования сессий по вероятности покупки.
-
-Для BI используется агрегат по децилям, а не полный session-level файл.
-
-Источник:
-
-- `datalens_propensity_deciles.csv`
-
-Чарты:
-
-- decile chart по `score_decile`;
-- bar chart доли покупок по децилям;
-- таблица с количеством сессий, покупок, purchase rate и avg score.
-
-Основные поля:
-
-- `score_decile`;
-- `sessions_cnt`;
-- `purchases_cnt`;
-- `purchase_rate`;
-- `avg_score`.
-
-## Блок product/category drop-off
-
-Цель блока — найти товары, категории и бренды с высоким интересом, но слабой покупкой.
-
-Источники:
-
-- `datalens_product_conversion.csv`;
-- `datalens_funnel_daily.csv`.
-
-Чарты:
-
-- product conversion table;
-- таблица проблемных категорий;
-- таблица проблемных брендов;
-- scatter session depth vs conversion.
-
-Основные поля:
-
-- `product_id`;
-- `category_code`;
-- `brand`;
-- `views_cnt`;
-- `carts_cnt`;
-- `purchases_cnt`;
-- `conversion_rate`;
-- `revenue`.
-
-## Screenshots
-
-Главный скриншот dashboard для README:
-
-```text
-assets/dashboard_full_view.png
-```
-
-Дополнительный скриншот KPI и воронки:
-
-```text
-assets/dashboard_kpi_funnel_view.png
-```
+- Event ratios always include the `event_` prefix.
+- Purchase sessions are labeled «order proxy».
+- Observed GMV is never labeled LTV.
+- Current published screenshot is marked «event-level prototype».

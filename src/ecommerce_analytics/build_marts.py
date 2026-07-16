@@ -13,15 +13,26 @@ EVENTS_PARQUET = PROCESSED_DATA_DIR / "events_clean.parquet"
 MARTS_DATABASE = MARTS_DATA_DIR / "ecommerce.duckdb"
 SQL_SCRIPTS = [
     "staging/01_create_fct_events.sql",
+    "staging/02_create_stg_sessionized_events.sql",
     "marts/02_create_fct_sessions.sql",
     "marts/03_create_mart_funnel_daily.sql",
     "marts/04_create_mart_retention.sql",
     "marts/05_create_mart_product_conversion.sql",
+    "marts/06_create_mart_kpi_daily.sql",
+    "marts/07_create_mart_ordered_funnel_daily.sql",
+    "marts/08_create_mart_repeat_purchase.sql",
+    "marts/09_create_mart_user_segments.sql",
+    "marts/10_create_mart_ordered_product_funnel.sql",
 ]
 EXPORT_TABLES = [
     "mart_funnel_daily",
     "mart_retention",
     "mart_product_conversion",
+    "mart_kpi_daily",
+    "mart_ordered_funnel_daily",
+    "mart_repeat_purchase",
+    "mart_user_segment_summary",
+    "mart_ordered_product_funnel",
 ]
 
 

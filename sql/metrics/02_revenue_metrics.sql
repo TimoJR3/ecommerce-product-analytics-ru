@@ -1,11 +1,11 @@
--- Grain: one row = full analyzed period.
--- Purpose: revenue, orders, AOV, ARPU and ARPPU for the current event mart.
+-- Grain: one row = full observed period.
+-- An order and AOV are represented by purchase-session proxies.
 SELECT
-    SUM(CASE WHEN event_type = 'purchase' THEN price ELSE 0 END) AS revenue,
-    SUM(CASE WHEN event_type = 'purchase' THEN 1 ELSE 0 END) AS orders_cnt,
-    COUNT(DISTINCT user_id) AS active_users_cnt,
-    COUNT(DISTINCT CASE WHEN event_type = 'purchase' THEN user_id END) AS paying_users_cnt,
-    revenue / NULLIF(orders_cnt, 0) AS aov,
-    revenue / NULLIF(active_users_cnt, 0) AS arpu,
-    revenue / NULLIF(paying_users_cnt, 0) AS arppu
-FROM fct_events;
+    SUM(gmv) AS gmv,
+    COUNT(*) FILTER (WHERE purchase_flag = 1) AS purchase_sessions_cnt,
+    COUNT(DISTINCT user_id) AS observed_users_cnt,
+    COUNT(DISTINCT user_id) FILTER (WHERE purchase_flag = 1) AS buyers_cnt,
+    gmv / NULLIF(purchase_sessions_cnt, 0) AS avg_purchase_session_value,
+    gmv / NULLIF(observed_users_cnt, 0) AS observed_gmv_per_user,
+    gmv / NULLIF(buyers_cnt, 0) AS observed_gmv_per_buyer
+FROM fct_sessions;

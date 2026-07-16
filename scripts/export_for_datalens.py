@@ -80,7 +80,7 @@ def export_sessions_summary(connection: duckdb.DuckDBPyConnection) -> None:
             SUM(CASE WHEN carts_cnt > 0 THEN 1 ELSE 0 END) AS cart_sessions_cnt,
             SUM(CASE WHEN carts_cnt > 0 AND purchases_cnt = 0 THEN 1 ELSE 0 END)
                 AS abandoned_cart_sessions_cnt,
-            SUM(revenue) AS revenue,
+            SUM(gmv) AS gmv,
             AVG(session_duration_minutes) AS avg_session_duration_minutes,
             AVG(events_cnt) AS avg_events_cnt
         FROM fct_sessions
@@ -95,7 +95,7 @@ def export_sessions_summary(connection: duckdb.DuckDBPyConnection) -> None:
         purchase_sessions_cnt,
         cart_sessions_cnt,
         abandoned_cart_sessions_cnt,
-        revenue,
+        gmv,
         avg_session_duration_minutes,
         avg_events_cnt
     FROM sessions
@@ -118,12 +118,12 @@ def assign_score_deciles(scores: pd.Series) -> pd.Series:
     if scores.empty:
         return pd.Series(dtype="int64", index=scores.index)
 
-    ranks = scores.rank(method="first", ascending=True)
+    ranks = scores.rank(method="first", ascending=False)
     rows_cnt = len(scores)
     if rows_cnt == 1:
-        return pd.Series(10, index=scores.index, dtype="int64")
+        return pd.Series(1, index=scores.index, dtype="int64")
 
-    return (1 + ((ranks - 1) * 9 / (rows_cnt - 1)).astype(int)).clip(1, 10)
+    return (1 + ((ranks - 1) * 10 / rows_cnt).astype(int)).clip(1, 10)
 
 
 def read_propensity_scores() -> pd.DataFrame | None:
@@ -177,14 +177,16 @@ def export_propensity_deciles() -> None:
         return
 
     data = data.copy()
+    if "evaluation_split" in data.columns:
+        data = data.loc[data["evaluation_split"] == "test"].copy()
     data["score_decile"] = assign_score_deciles(data[score_column])
 
     aggregations = {
         target_column: ["count", "sum", "mean"],
         score_column: "mean",
     }
-    if "revenue" in data.columns:
-        aggregations["revenue"] = ["sum", "mean"]
+    if "gmv" in data.columns:
+        aggregations["gmv"] = ["sum", "mean"]
 
     deciles = data.groupby("score_decile", observed=True).agg(aggregations)
     deciles.columns = [
@@ -198,12 +200,12 @@ def export_propensity_deciles() -> None:
             f"{target_column}_sum": "purchases_cnt",
             f"{target_column}_mean": "purchase_rate",
             f"{score_column}_mean": "avg_score",
-            "revenue_sum": "revenue",
-            "revenue_mean": "revenue_per_session",
+            "gmv_sum": "gmv",
+            "gmv_mean": "gmv_per_session",
         }
     )
     deciles["score_decile"] = deciles["score_decile"].astype(int)
-    deciles = deciles.sort_values("score_decile", ascending=False)
+    deciles = deciles.sort_values("score_decile")
 
     export_columns = [
         "score_decile",
@@ -211,8 +213,8 @@ def export_propensity_deciles() -> None:
         "purchases_cnt",
         "purchase_rate",
         "avg_score",
-        "revenue",
-        "revenue_per_session",
+        "gmv",
+        "gmv_per_session",
     ]
     existing_columns = [column for column in export_columns if column in deciles.columns]
     export_frame(deciles[existing_columns], DATALENS_PROPENSITY_DECILES_PATH)
@@ -233,6 +235,11 @@ def export_for_datalens() -> None:
             "mart_funnel_daily": "datalens_funnel_daily.csv",
             "mart_retention": "datalens_retention.csv",
             "mart_product_conversion": "datalens_product_conversion.csv",
+            "mart_kpi_daily": "datalens_kpi_daily.csv",
+            "mart_ordered_funnel_daily": "datalens_ordered_funnel_daily.csv",
+            "mart_repeat_purchase": "datalens_repeat_purchase.csv",
+            "mart_user_segment_summary": "datalens_user_segments.csv",
+            "mart_ordered_product_funnel": "datalens_ordered_product_funnel.csv",
         }
 
         exported_any = False

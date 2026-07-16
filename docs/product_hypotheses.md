@@ -8,7 +8,7 @@
 - Изменение: проверить упрощение checkout и более явное отображение условий покупки.
 - Target segment: сессии с `carts_cnt > 0` и `purchases_cnt = 0`.
 - Primary metric: cart-to-purchase rate.
-- Guardrails: GMV, AOV, refund/cancel proxy при наличии данных.
+- Guardrails: GMV, avg purchase-session value, refunds/cancels при появлении данных.
 - Ожидаемый механизм: снижение трения между корзиной и покупкой.
 - Проверка: A/B-тест.
 - Ограничения: dataset не содержит причин отказа.
@@ -21,7 +21,7 @@
 - Изменение: улучшить карточки и рекомендации в выбранных категориях.
 - Target segment: top traffic categories with weak conversion.
 - Primary metric: purchase conversion rate.
-- Guardrails: revenue, views, cart rate.
+- Guardrails: GMV, views, ordered view→cart.
 - Ожидаемый механизм: лучшее соответствие ожиданиям пользователя.
 - Проверка: A/B-тест на выбранных категориях.
 - Ограничения: нет данных о промо и наличии.
@@ -47,7 +47,7 @@
 - Изменение: использовать дециль как segmentation signal.
 - Target segment: high-score sessions.
 - Primary metric: purchase rate по децилю.
-- Guardrails: coverage, revenue, user experience metrics.
+- Guardrails: coverage, GMV, user experience metrics.
 - Ожидаемый механизм: фокус на сессиях с сильным покупательским сигналом.
 - Проверка: offline validation, затем эксперимент.
 - Ограничения: scoring не доказывает causal uplift.

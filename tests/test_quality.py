@@ -37,7 +37,7 @@ def test_quality_checks_detect_bad_rows() -> None:
     assert values["missing_user_id"] == 1
     assert values["missing_event_time"] == 1
     assert values["unexpected_event_type"] == 1
-    assert values["negative_revenue"] == 1
+    assert values["negative_price"] == 1
     assert values["purchase_without_product"] == 1
     assert values["purchase_without_user_or_session"] == 1
 

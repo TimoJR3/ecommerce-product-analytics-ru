@@ -24,7 +24,7 @@ purchase sessions / cart sessions
 ## Guardrail metrics
 
 - GMV;
-- AOV;
+- avg purchase-session value до появления `order_id`;
 - общая purchase conversion;
 - доля технических ошибок checkout, если доступна;
 - отмены или возвраты, если доступны.

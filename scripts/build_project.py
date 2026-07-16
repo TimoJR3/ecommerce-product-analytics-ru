@@ -13,6 +13,8 @@ if str(SRC_DIR) not in sys.path:
 from ecommerce_analytics.build_marts import build_marts
 from ecommerce_analytics.etl import run_etl
 from ecommerce_analytics.logging_utils import get_logger
+from ecommerce_analytics.reporting import generate_reports
+from ecommerce_analytics.visualizations import generate_visualizations
 from scripts.export_for_datalens import export_for_datalens
 
 logger = get_logger(__name__)
@@ -38,6 +40,12 @@ def main() -> None:
 
     logger.info("Сборка DuckDB marts")
     build_marts()
+
+    logger.info("Генерация KPI snapshot и отчётов качества")
+    generate_reports()
+
+    logger.info("Генерация статических визуализаций")
+    generate_visualizations()
 
     if not args.skip_bi_export:
         logger.info("Экспорт CSV для Yandex DataLens")

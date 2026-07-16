@@ -8,15 +8,15 @@ def test_assign_score_deciles_handles_small_sample() -> None:
 
     deciles = assign_score_deciles(scores)
 
-    assert deciles.loc[1] == 10
-    assert deciles.loc[2] == 1
+    assert deciles.loc[1] == 1
+    assert deciles.loc[2] == 9
     assert set(deciles).issubset(set(range(1, 11)))
 
 
 def test_assign_score_deciles_handles_one_row() -> None:
     deciles = assign_score_deciles(pd.Series([0.42]))
 
-    assert deciles.iloc[0] == 10
+    assert deciles.iloc[0] == 1
 
 
 def test_find_first_column_uses_candidate_order() -> None:

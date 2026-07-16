@@ -171,10 +171,12 @@ def save_scores(
     tree_model: Pipeline,
     output_path: Path = SCORES_PATH,
     feature_columns: list[str] = FEATURE_COLUMNS,
+    evaluation_split: str = "test",
 ) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     scores = data[["session_id", "user_id", "session_start", TARGET_COLUMN]].copy()
     scores["baseline_score"] = _predict_score(baseline_model, data[feature_columns])
     scores["model_score"] = _predict_score(tree_model, data[feature_columns])
+    scores["evaluation_split"] = evaluation_split
     scores.to_parquet(output_path, index=False)
     return output_path

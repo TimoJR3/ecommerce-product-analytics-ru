@@ -34,66 +34,16 @@ def build_session_features(
 
     limit_sql = f"LIMIT {limit}" if limit is not None else ""
     query = f"""
-    WITH ordered_events AS (
+    WITH session_event_features AS (
         SELECT
-            event_time,
-            event_type,
-            product_id,
-            category_id,
-            price,
-            user_id,
-            NULLIF(TRIM(CAST(user_session AS VARCHAR)), '') AS source_session_id,
-            LAG(event_time) OVER (
-                PARTITION BY user_id
-                ORDER BY event_time, event_type, product_id
-            ) AS previous_event_time
-        FROM fct_events
-    ),
-    marked_events AS (
-        SELECT
-            *,
-            CASE
-                WHEN source_session_id IS NULL
-                    AND (
-                        previous_event_time IS NULL
-                        OR DATE_DIFF('minute', previous_event_time, event_time) > 30
-                    )
-                    THEN 1
-                ELSE 0
-            END AS derived_session_start
-        FROM ordered_events
-    ),
-    sessionized_events AS (
-        SELECT
-            *,
-            CASE
-                WHEN source_session_id IS NOT NULL THEN source_session_id
-                ELSE CONCAT(
-                    'derived_',
-                    CAST(user_id AS VARCHAR),
-                    '_',
-                    CAST(
-                        SUM(derived_session_start) OVER (
-                            PARTITION BY user_id
-                            ORDER BY event_time, event_type, product_id
-                            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                        ) AS VARCHAR
-                    )
-                )
-            END AS session_id
-        FROM marked_events
-    ),
-    session_event_features AS (
-        SELECT
-            session_id,
-            user_id,
+            session_key,
             AVG(CASE WHEN event_type = 'view' THEN price ELSE NULL END) AS avg_price_viewed
-        FROM sessionized_events
-        GROUP BY session_id, user_id
+        FROM stg_sessionized_events
+        GROUP BY session_key
     ),
     session_features AS (
         SELECT
-            sessions.session_id,
+            sessions.session_key AS session_id,
             sessions.user_id,
             sessions.session_start,
             sessions.session_duration_minutes,
@@ -112,7 +62,7 @@ def build_session_features(
             COALESCE(
                 COUNT(*) OVER (
                     PARTITION BY sessions.user_id
-                    ORDER BY sessions.session_start, sessions.session_id
+                    ORDER BY sessions.session_start, sessions.session_key
                     ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
                 ),
                 0
@@ -120,7 +70,7 @@ def build_session_features(
             COALESCE(
                 SUM(sessions.purchase_flag) OVER (
                     PARTITION BY sessions.user_id
-                    ORDER BY sessions.session_start, sessions.session_id
+                    ORDER BY sessions.session_start, sessions.session_key
                     ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
                 ),
                 0
@@ -128,8 +78,7 @@ def build_session_features(
             sessions.purchase_flag
         FROM fct_sessions AS sessions
         LEFT JOIN session_event_features
-            ON sessions.session_id = session_event_features.session_id
-            AND sessions.user_id = session_event_features.user_id
+            ON sessions.session_key = session_event_features.session_key
     )
     SELECT *
     FROM session_features

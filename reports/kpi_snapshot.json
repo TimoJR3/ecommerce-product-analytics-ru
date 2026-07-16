@@ -1,0 +1,147 @@
+{
+  "metadata": {
+    "source": "Kaggle: eCommerce Events History in Cosmetics Shop",
+    "observation_start": "2019-10-01 00:00:00",
+    "observation_end": "2020-02-29 23:59:59",
+    "metric_version": "2.0-session-funnel"
+  },
+  "event_level": {
+    "events_cnt": 19583618,
+    "users_cnt": 1639358,
+    "source_session_ids_cnt": 4535940,
+    "view_events_cnt": 9656788,
+    "cart_events_cnt": 5652991,
+    "purchase_events_cnt": 1285983,
+    "event_purchase_to_view_ratio": 0.13316881348125278,
+    "event_purchase_to_cart_ratio": 0.22748718333356624
+  },
+  "session_level": {
+    "analytical_sessions_cnt": 4537810,
+    "source_sessions_cnt": 4536271,
+    "derived_sessions_cnt": 1539,
+    "purchase_sessions_cnt": 155617,
+    "all_session_purchase_rate": 0.03429341466478323,
+    "ordered_funnel": [
+      {
+        "step_order": 1,
+        "step": "view",
+        "sessions_cnt": 4281030,
+        "previous_step_sessions_cnt": 4281030,
+        "first_step_sessions_cnt": 4281030,
+        "step_conversion_rate": 1.0,
+        "total_conversion_rate": 1.0,
+        "drop_off_rate": 0.0
+      },
+      {
+        "step_order": 2,
+        "step": "cart",
+        "sessions_cnt": 724984,
+        "previous_step_sessions_cnt": 4281030,
+        "first_step_sessions_cnt": 4281030,
+        "step_conversion_rate": 0.1693480307,
+        "total_conversion_rate": 0.1693480307,
+        "drop_off_rate": 0.8306519693
+      },
+      {
+        "step_order": 3,
+        "step": "purchase",
+        "sessions_cnt": 100939,
+        "previous_step_sessions_cnt": 724984,
+        "first_step_sessions_cnt": 4281030,
+        "step_conversion_rate": 0.1392292795,
+        "total_conversion_rate": 0.0235782043,
+        "drop_off_rate": 0.8607707205
+      }
+    ]
+  },
+  "gmv": {
+    "gmv": 6348267.7,
+    "purchase_session_order_proxy_cnt": 155617,
+    "avg_purchase_session_value": 40.794179
+  },
+  "repeat_purchase": {
+    "buyers_cnt": 110518,
+    "repeat_buyers_total_cnt": 23303,
+    "repeat_purchase_rate_observed": 0.2108525308094609,
+    "eligible_30d_buyers_cnt": 92103,
+    "repeat_buyers_30d_cnt": 12623,
+    "repeat_purchase_rate_30d": 0.1370530818757261
+  },
+  "retention": {
+    "m1_active_users_cnt": 8778,
+    "m1_cohort_users_cnt": 72418,
+    "weighted_m1_retention_rate_complete_cohorts": 0.1212129581043387
+  },
+  "user_segments": [
+    {
+      "user_segment": "view_without_cart",
+      "users_cnt": 1240139,
+      "sessions_cnt": 2070121.0,
+      "purchase_sessions_cnt": 0.0,
+      "observed_gmv": 0.0,
+      "avg_observed_gmv_per_user": 0.0
+    },
+    {
+      "user_segment": "cart_without_purchase",
+      "users_cnt": 288701,
+      "sessions_cnt": 1060014.0,
+      "purchase_sessions_cnt": 0.0,
+      "observed_gmv": 0.0,
+      "avg_observed_gmv_per_user": 0.0
+    },
+    {
+      "user_segment": "one_time_buyer",
+      "users_cnt": 87215,
+      "sessions_cnt": 709737.0,
+      "purchase_sessions_cnt": 87215.0,
+      "observed_gmv": 3298368.1499999957,
+      "avg_observed_gmv_per_user": 37.8188172906
+    },
+    {
+      "user_segment": "repeat_buyer",
+      "users_cnt": 23303,
+      "sessions_cnt": 697938.0,
+      "purchase_sessions_cnt": 68402.0,
+      "observed_gmv": 3049899.55,
+      "avg_observed_gmv_per_user": 130.8801248766
+    }
+  ],
+  "legacy_reconciliation": [
+    {
+      "metric": "clean events",
+      "old_value": 19583618,
+      "new_value": 19583618,
+      "status": "confirmed"
+    },
+    {
+      "metric": "distinct source user_session",
+      "old_value": 4535940,
+      "new_value": 4535940,
+      "status": "confirmed"
+    },
+    {
+      "metric": "analytical sessions",
+      "old_value": 4537808,
+      "new_value": 4537810,
+      "status": "corrected_sessionization"
+    },
+    {
+      "metric": "13.32%",
+      "old_value": 0.13316881,
+      "new_value": 0.13316881348125278,
+      "status": "confirmed_but_renamed_event_ratio"
+    },
+    {
+      "metric": "22.75%",
+      "old_value": 0.22748718,
+      "new_value": 0.22748718333356624,
+      "status": "confirmed_but_renamed_event_ratio"
+    },
+    {
+      "metric": "GMV",
+      "old_value": 6348267.7,
+      "new_value": 6348267.7,
+      "status": "confirmed_positive_purchase_prices"
+    }
+  ]
+}

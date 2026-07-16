@@ -1,15 +1,13 @@
--- Grain: one row = full analyzed period.
--- Purpose: repeat purchase rate among users with at least one purchase.
-WITH purchases_by_user AS (
-    SELECT
-        user_id,
-        COUNT(*) AS purchases_cnt
-    FROM fct_events
-    WHERE event_type = 'purchase'
-    GROUP BY user_id
-)
+-- Grain: one row = full observed period.
+-- Weighted rates use summed numerators and denominators, never mean-of-means.
 SELECT
-    COUNT(*) AS buyers_cnt,
-    SUM(CASE WHEN purchases_cnt > 1 THEN 1 ELSE 0 END) AS repeat_buyers_cnt,
-    repeat_buyers_cnt::DOUBLE / NULLIF(buyers_cnt, 0) AS repeat_purchase_rate
-FROM purchases_by_user;
+    SUM(buyers_cnt) AS buyers_cnt,
+    SUM(repeat_buyers_total_cnt) AS repeat_buyers_total_cnt,
+    SUM(repeat_buyers_total_cnt)::DOUBLE / NULLIF(SUM(buyers_cnt), 0)
+        AS repeat_purchase_rate_observed,
+    SUM(eligible_30d_buyers_cnt) AS eligible_30d_buyers_cnt,
+    SUM(repeat_buyers_30d_cnt) AS repeat_buyers_30d_cnt,
+    SUM(repeat_buyers_30d_cnt)::DOUBLE
+        / NULLIF(SUM(eligible_30d_buyers_cnt), 0)
+        AS repeat_purchase_rate_30d
+FROM mart_repeat_purchase;

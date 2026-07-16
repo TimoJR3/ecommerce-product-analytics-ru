@@ -15,16 +15,16 @@ def calculate_funnel_metrics(
     purchases_cnt: int,
 ) -> dict[str, float]:
     return {
-        "view_to_cart_rate": safe_divide(carts_cnt, views_cnt),
-        "cart_to_purchase_rate": safe_divide(purchases_cnt, carts_cnt),
-        "purchase_conversion_rate": safe_divide(purchases_cnt, views_cnt),
+        "event_cart_to_view_ratio": safe_divide(carts_cnt, views_cnt),
+        "event_purchase_to_cart_ratio": safe_divide(purchases_cnt, carts_cnt),
+        "event_purchase_to_view_ratio": safe_divide(purchases_cnt, views_cnt),
     }
 
 
 def calculate_repeat_purchase_rate(
     purchases_by_user: pd.DataFrame,
     user_column: str = "user_id",
-    purchases_column: str = "purchases_cnt",
+    purchases_column: str = "purchase_sessions_cnt",
 ) -> float:
     if purchases_by_user.empty:
         return 0.0
@@ -49,6 +49,13 @@ def calculate_abandoned_cart_share(
 
 def calculate_aov(revenue: float, orders_cnt: int) -> float:
     return safe_divide(revenue, orders_cnt)
+
+
+def calculate_average_purchase_session_value(
+    gmv: float,
+    purchase_sessions_cnt: int,
+) -> float:
+    return safe_divide(gmv, purchase_sessions_cnt)
 
 
 def calculate_arpu(revenue: float, active_users_cnt: int) -> float:
