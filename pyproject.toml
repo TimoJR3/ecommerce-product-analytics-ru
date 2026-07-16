@@ -1,11 +1,41 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "ecommerce-product-analytics"
-version = "0.1.0"
-description = "Product funnel and retention analytics for e-commerce event data"
+version = "0.2.0"
+description = "Reproducible product funnel, retention and revenue analytics for e-commerce events"
+readme = "README.md"
 requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.2,<2",
+    "numpy>=2,<3",
+    "pandas>=2.2,<4",
+    "pyarrow>=18,<26",
+    "python-dotenv>=1,<2",
+]
+
+[project.optional-dependencies]
+data = [
+    "jupyter>=1,<2",
+    "kaggle>=1.7,<3",
+    "matplotlib>=3.9,<4",
+    "nbconvert>=7.16,<8",
+    "nbformat>=5.10,<6",
+    "scikit-learn>=1.5,<2",
+    "seaborn>=0.13,<1",
+]
+dev = [
+    "pytest>=8,<10",
+    "ruff>=0.9,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 
 [tool.ruff]

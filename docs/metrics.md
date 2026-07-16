@@ -1,65 +1,13 @@
-# Фреймворк метрик
+# Метрики
 
-Документ описывает основные метрики, которые используются в проекте по продуктовой аналитике e-commerce.
+Актуальные определения, grain, формулы и правила нулевого знаменателя находятся в
+[metric_dictionary.md](metric_dictionary.md).
 
-## Conversion rate
+Ключевое различие:
 
-Conversion rate показывает долю пользователей, сессий или событий, которые дошли до целевого действия.
+- `event_purchase_to_view_ratio = purchase events / view events`;
+- `event_purchase_to_cart_ratio = purchase events / cart events`;
+- продуктовая конверсия строится только как ordered session funnel.
 
-Примеры:
-
-- `purchase_conversion_rate = purchases_cnt / views_cnt`
-- `cart_to_purchase_rate = purchases_cnt / carts_cnt`
-
-## Retention
-
-Retention показывает, возвращаются ли пользователи или совершают ли повторные покупки после первой активности.
-
-В этом проекте основной фокус сделан на покупательских когортах.
-
-## Cohort retention
-
-Cohort retention группирует пользователей по месяцу первой покупки и отслеживает покупательскую активность в следующие месяцы.
-
-Ключевые поля:
-
-- `cohort_month`
-- `order_month`
-- `months_since_first_purchase`
-- `active_users`
-- `cohort_size`
-- `retention_rate`
-
-## Average order value
-
-Average order value — средняя стоимость покупки. Точный знаменатель зависит от доступной единицы анализа.
-
-Для event-data приближенная формула:
-
-```text
-purchase revenue / purchase events
-```
-
-## Repeat purchase rate
-
-Repeat purchase rate показывает долю покупателей, которые совершили больше одной покупки за заданное окно.
-
-Окно расчета нужно указывать явно, например 30 дней.
-
-## Churn
-
-Churn — аналитическая оценка пользователей, которые не вернулись или не совершили повторную покупку за заданный период.
-
-Проект не заявляет измеренное снижение churn.
-
-## Funnel drop-off
-
-Funnel drop-off показывает потери между шагами продуктовой воронки.
-
-Пример:
-
-```text
-cart_drop_off = 1 - purchases_cnt / carts_cnt
-```
-
-Drop-off помогает приоритизировать зоны для проверки: продуктовый путь, цена, наличие товара, промо-механики или качество трафика.
+GMV — сумма положительных purchase prices. Средний чек доступен только как
+`avg_purchase_session_value`, потому что в данных нет `order_id`.

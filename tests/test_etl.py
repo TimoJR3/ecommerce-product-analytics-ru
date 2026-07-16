@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -7,6 +8,7 @@ from ecommerce_analytics.etl import (
     clean_events,
     find_raw_files,
     load_raw_events,
+    run_etl,
     save_processed_events,
 )
 
@@ -90,3 +92,22 @@ def test_load_raw_events_raises_clear_error_when_files_are_missing(
     assert raw_files == []
     with pytest.raises(FileNotFoundError, match="не найдены CSV-файлы"):
         load_raw_events(raw_files)
+
+
+def test_run_etl_writes_raw_to_clean_audit(tmp_path: Path) -> None:
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    events = make_events()
+    events.to_csv(raw_dir / "events.csv", index=False)
+    output_path = tmp_path / "processed/events.parquet"
+
+    run_etl(raw_data_dir=raw_dir, output_path=output_path)
+
+    audit = json.loads(
+        output_path.with_name("etl_quality_summary.json").read_text(encoding="utf-8")
+    )
+    assert audit["raw_rows"] == 3
+    assert audit["valid_rows_before_dedup"] == 2
+    assert audit["exact_duplicate_rows"] == 1
+    assert audit["negative_price_rows"] == 1
+    assert audit["clean_rows"] == 1

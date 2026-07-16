@@ -5,9 +5,7 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-data/marts/*
-!data/marts/.gitkeep
+data/raw/
+data/processed/
+data/marts/
+.matplotlib/

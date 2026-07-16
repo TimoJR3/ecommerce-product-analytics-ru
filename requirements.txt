@@ -1,11 +1,2 @@
-pandas
-numpy
-duckdb
-pyarrow
-pytest
-python-dotenv
-matplotlib
-plotly
-scikit-learn
-jupyter
-ruff
+# Compatibility shortcut. pyproject.toml is the single source of dependencies.
+-e .[data,dev]

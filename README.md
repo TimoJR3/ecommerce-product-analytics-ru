@@ -1,336 +1,241 @@
-# Product Funnel & Retention Command Center for E-commerce
+# E-commerce Product Analytics
 
-## Что показывает проект
+Портфолио-проект продуктового аналитика: воспроизводимый анализ 20,7 млн raw-событий
+cosmetics e-commerce за октябрь 2019 — февраль 2020. Проект разделяет event-level
+отношения и ordered session funnel, проверяет качество данных и готовит витрины для
+Power BI / DataLens.
 
-Проект показывает, как из сырых e-commerce событий собрать воспроизводимый аналитический контур для продуктовых решений. В фокусе — путь пользователя `view -> cart -> purchase`, потери на шагах воронки, retention покупательских когорт и различия между категориями, брендами и пользовательскими сегментами.
+## Задача
 
-В репозитории есть SQL-витрины, Python ETL, проверки качества данных, notebooks для анализа, baseline scoring model и dashboard в Yandex DataLens. Выводы сформулированы как аналитические наблюдения и гипотезы, а не как доказанный бизнес-эффект.
+Бизнес-задача — найти главные потери в пути пользователя от просмотра товара до
+покупки и определить сегменты для продуктовых экспериментов.
 
-## Что я сделал как аналитик
+Ключевые вопросы:
 
-- Разобрал event-data и зафиксировал grain ключевых таблиц: события, сессии, дневная воронка, retention и product conversion.
-- Спроектировал SQL-витрины для funnel, retention, revenue, repeat purchase и product/category diagnostics.
-- Реализовал sessionization, data quality checks, BI exports и воспроизводимый pipeline на Python.
-- Посчитал продуктовые метрики: conversion, cart-to-purchase, drop-off, cohort retention, repeat purchase и GMV.
-- Собрал dashboard-слой и связал метрики с продуктовыми гипотезами для дальнейшей проверки.
+1. Где расположен максимальный drop-off в последовательности view → cart → purchase?
+2. Как меняются GMV и session purchase rate во времени?
+3. Какая доля покупателей возвращается за второй purchase-сессией?
+4. Как выглядит purchase retention когорт первой наблюдаемой покупки?
+5. Какие пользовательские и товарные сегменты дают приоритетные точки роста?
+6. Насколько исходные данные пригодны для этих выводов?
 
-## Какие задачи стажера покрывает проект
+## Данные
 
-- **SQL-витрины** — staging, marts, metrics, quality и validation слои для DuckDB.
-- **Расчет продуктовых метрик** — conversion, GMV, retention, repeat purchase и cart abandonment.
-- **Funnel/drop-off** — анализ переходов `view -> cart -> purchase` на event-level и session-level.
-- **Retention/cohort** — когорты по месяцу первой покупки и динамика удержания.
-- **Dashboard** — BI-представление в Yandex DataLens с KPI, воронкой, retention и segment diagnostics.
-- **Формулирование гипотез** — выводы переведены в проверяемые продуктовые гипотезы без заявления causal uplift.
+Источник — публичный Kaggle dataset
+[eCommerce Events History in Cosmetics Shop](https://www.kaggle.com/datasets/mkechinov/ecommerce-events-history-in-cosmetics-shop).
+Пять CSV не хранятся в Git.
 
-## Ограничения анализа
+| Период | Raw-строки | Clean-события | Пользователи |
+|---|---:|---:|---:|
+| 2019-10-01 — 2020-02-29 | 20 692 840 | 19 583 618 | 1 639 358 |
 
-- Это не causal analysis: расчеты описывают наблюдаемое поведение, но не доказывают причину изменений.
-- Выводы требуют A/B-теста, дополнительных данных или качественного исследования перед продуктовым решением.
-- Dashboard и модель помогают находить зоны внимания и гипотезы, а не доказывают коммерческий эффект.
-- Проект не утверждает внедрение в бизнес, рост выручки или measured uplift.
+Raw grain — одно событие. Основные поля: время, тип события, товар, категория,
+бренд, цена, пользователь и исходная сессия. Полная документация:
 
-## Обзор проекта
+- [источник и ограничения](docs/data_source.md);
+- [словарь полей](docs/data_dictionary.md);
+- [схема таблиц](docs/schema.md).
 
-Это портфолио-проект по продуктовой аналитике e-commerce event-data. Проект показывает полный аналитический контур: ETL, SQL-витрины, sessionization, анализ воронки `view -> cart -> purchase`, cohort retention, сегментацию пользователей, baseline purchase propensity model и BI-dashboard в Yandex DataLens.
-
-Цель проекта — показать не набор отдельных ноутбуков, а законченный аналитический кейс: от сырых событий до витрин, dashboard, модели скоринга и продуктовых выводов.
-
-## Продуктовый контекст
-
-Контекст проекта — e-commerce-продукт, где пользователи просматривают товары, добавляют их в корзину и иногда совершают покупку. Анализ сфокусирован на потерях воронки, удержании, различиях между категориями и брендами, а также приоритизации сессий по вероятности покупки.
-
-Проект не является causal analysis. Dashboard и модель описывают наблюдаемое поведение и помогают формулировать гипотезы.
-
-## Бизнес-вопросы
-
-- Где пользователи теряются в воронке?
-- Какие сегменты конвертируются лучше?
-- Как меняется retention по когортам?
-- Какие пользовательские и продуктовые сегменты стоит приоритизировать?
-- Какие гипотезы можно проверить через A/B-тест?
-- Какие метрики нужно мониторить регулярно?
-
-## Данные и допущения
-
-Используется публичный e-commerce event dataset. Сырые данные не хранятся в репозитории и должны быть помещены вручную в `data/raw/`.
-
-Подробное описание источника:
-
-- [docs/data_source.md](docs/data_source.md)
-- [docs/data_dictionary.md](docs/data_dictionary.md)
-
-Ожидаемые поля событий:
-
-- `event_time`
-- `event_type`
-- `product_id`
-- `category_id`
-- `category_code`
-- `brand`
-- `price`
-- `user_id`
-- `user_session`
-
-Допущения:
-
-- Пустые значения `user_session` обрабатываются через sessionization.
-- Производная сессия начинается, если разрыв между событиями пользователя больше 30 минут.
-- Большие сырые и производные файлы исключены из Git.
-- Любые бизнес-рекомендации требуют проверки через эксперимент или дополнительные данные.
-
-## Фреймворк метрик
-
-В проекте используются основные продуктовые метрики:
-
-- **Conversion rate** — доля пользователей, сессий или событий, дошедших до целевого действия, например покупки.
-- **Retention** — доля пользователей, которые возвращаются или покупают повторно после первой активности.
-- **Cohort retention** — удержание по когортам, обычно сгруппированным по месяцу первой покупки.
-- **Average order value** — средняя стоимость покупки; зависит от доступной единицы анализа.
-- **Repeat purchase rate** — доля покупателей, совершивших повторную покупку за заданный период.
-- **Churn** — аналитическая оценка пользователей, которые не вернулись или не совершили повторную покупку за заданное окно.
-- **Funnel drop-off** — потери между шагами воронки, например `cart -> purchase`.
-- **Доля сессий с корзиной без покупки** — session-level метрика: доля сессий с корзиной, где не было покупки. Ее нельзя смешивать с event-level drop-off `1 - purchases_cnt / carts_cnt`.
-
-Подробные определения:
-
-- [docs/metrics.md](docs/metrics.md)
-- [docs/metric_dictionary.md](docs/metric_dictionary.md)
-
-## Архитектура и grain
-
-Проект разделен на event-level, session-level и mart-level слои. Grain каждой таблицы зафиксирован отдельно:
-
-- [docs/schema.md](docs/schema.md)
-- [docs/sessionization.md](docs/sessionization.md)
-
-SQL-слой разложен по назначению:
-
-- `sql/staging/` — очистка и нормализация event-level данных;
-- `sql/marts/` — аналитические витрины для сессий, воронки, retention и product conversion;
-- `sql/metrics/` — отдельные запросы для продуктовых метрик и sanity checks;
-- `sql/quality/` — проверки аномалий и качества событий;
-- `sql/validation/` — контрольные проверки собранных витрин.
-
-## Data quality
-
-Data quality слой проверяет обязательные поля, допустимые event names, дубли, отрицательные цены, purchase без товара и пропуски user/session.
-
-Отчет:
-
-- [reports/data_quality_report.md](reports/data_quality_report.md)
-
-## Funnel analysis
-
-Воронка описывает путь пользователя:
-
-```text
-view -> cart -> purchase
+```mermaid
+flowchart LR
+    A["5 raw CSV"] --> B["events_clean.parquet"]
+    B --> C["fct_events"]
+    C --> D["stg_sessionized_events"]
+    D --> E["fct_sessions"]
+    C --> F["event-level marts"]
+    D --> G["ordered funnel marts"]
+    E --> H["retention / repeat / segments / daily KPI"]
+    F --> I["BI CSV"]
+    G --> I
+    H --> I
 ```
 
-SQL-слой рассчитывает дневные метрики воронки по `category_code` и `brand`: просмотры, добавления в корзину, покупки, конверсии и выручку.
+## Стек
 
-Ключевые артефакты:
+- Python, pandas, DuckDB и PyArrow;
+- SQL для staging, marts, metrics, quality и validation;
+- matplotlib для статических графиков;
+- Jupyter для воспроизводимого аналитического рассказа;
+- pytest и ruff для автоматических проверок;
+- CSV-витрины для Power BI и Yandex DataLens.
 
-- [sql/marts/03_create_mart_funnel_daily.sql](sql/marts/03_create_mart_funnel_daily.sql)
-- [sql/metrics/01_ordered_funnel_session.sql](sql/metrics/01_ordered_funnel_session.sql)
+Зависимости определены в `pyproject.toml`; `requirements.txt` — совместимый shortcut.
 
-Рассчитанный KPI-снимок из dashboard:
+## Методика
 
-- Конверсия в покупку: `13,32%`
-- Конверсия из корзины в покупку: `22,75%`
-- Drop-off из корзины в покупку, event-level: `77,25%`
-- Доля сессий с корзиной без покупки, session-level: `87,21%`
-- GMV: `6 348 267,70`
+**Очистка.** ETL считает raw-строки и каждую причину исключения. Удалены 1 109 091
+точный дубль и 131 строка с отрицательной ценой. Положительные ценовые выбросы выше
+p99,9 = 230,16 сохранены и отмечены как диагностические.
 
-## Retention и cohort analysis
+**Сессии.** Непустой `user_session` сохраняется. Для 4 598 raw-событий без него
+сессии строятся отдельно внутри пользователя: новый сеанс начинается только при
+разрыве `> 30 минут`. Уникальный `session_key` включает пользователя, происхождение
+и session id. Подробнее: [sessionization](docs/sessionization.md).
 
-Retention считается по месяцу первой покупки. Витрина когорт показывает активных покупателей по месяцу первой покупки, месяцу заказа, номеру месяца после первой покупки, размеру когорты и retention rate.
+**Ordered funnel.** Для каждой сессии ищется первый view, затем первый cart не раньше
+view и первый purchase не раньше cart. Раннее событие в неверном порядке не мешает
+найти последующую валидную цепочку. Отдельная витрина применяет то же правило на
+grain `session_key × product_id`.
 
-Ключевые артефакты:
+**GMV и заказ.** GMV — сумма положительных цен purchase-событий. `order_id` в
+источнике отсутствует, поэтому заказ обозначен как proxy purchase-сессии, а
+`avg_purchase_session_value = GMV / purchase_sessions`.
 
-- [sql/marts/04_create_mart_retention.sql](sql/marts/04_create_mart_retention.sql)
-- [notebooks/01_product_analysis.ipynb](notebooks/01_product_analysis.ipynb)
+**Repeat purchase.** Основная единица — отдельная purchase-сессия. Показаны метрика
+за всё наблюдаемое окно и 30-дневная метрика только для покупателей, у которых
+полностью наблюдаются 30 дней после первой purchase-сессии.
 
-![Cohort retention table and retention curve](docs/images/cohort_retention.png)
+**Retention.** Когорта определяется месяцем первой наблюдаемой purchase-сессии.
+Агрегаты считаются взвешенно: сумма активных пользователей / сумма размеров когорт.
+Последний неполный календарный месяц помечен, left/right censoring указан явно.
 
-Подпись: screenshot показывает блок cohort retention из dashboard: таблицу удержания по месяцу первой покупки и retention curve по когортам. Для Product/Data Analyst это важно, потому что retention переводит разовые покупки в вопрос повторной ценности. По текущему снимку видно аналитическое наблюдение: удержание после первого месяца снижается, поэтому повторные покупки стоит разбирать отдельными гипотезами и проверками.
+Все определения и формулы: [словарь метрик](docs/metric_dictionary.md).
 
-## Сегментация
+## Результаты
 
-В проекте используется поведенческая сегментация:
+### Аудит прежних значений
 
-- новые и возвращающиеся пользователи;
-- активные смотрящие без покупки и покупатели;
-- покупатели низкой, средней и высокой ценности;
-- категории и бренды с высоким traffic и слабой conversion.
+| Показатель | Было | После проверки | Статус |
+|---|---:|---:|---|
+| Clean events | 19 583 618 | 19 583 618 | подтверждено |
+| Distinct source `user_session` | 4 535 940 | 4 535 940 | подтверждено |
+| Аналитические сессии | 4 537 808 | **4 537 810** | исправлена логика missing-session |
+| Purchase / view events | 13,32% | 13,32% | подтверждено, переименовано в event ratio |
+| Purchase / cart events | 22,75% | 22,75% | подтверждено, переименовано в event ratio |
+| GMV | 6 348 267,70 | 6 348 267,70 | подтверждено |
+| Repeat purchase | 89,65% | **21,09%** | пересчитано по purchase-сессиям |
 
-Сегментация помогает перейти от агрегированных KPI к продуктовым гипотезам: какие пользователи, товары, категории или бренды требуют более глубокого анализа.
+13,32% и 22,75% арифметически корректны, но не являются ordered session
+conversion: их числители и знаменатели — количества событий.
 
-![Segment comparison dashboard panels](docs/images/segment_comparison.png)
+### Канонические KPI
 
-Подпись: screenshot показывает сравнение категорий, товаров с высоким интересом и слабой покупкой, а также блоки dashboard для диагностики drop-off. Для Product/Data Analyst это важно, потому что средняя конверсия скрывает различия между сегментами. Осторожный вывод: категории и бренды с высоким traffic и низкой conversion стоит проверять на уровне цены, карточки товара, наличия и промо-механик.
+| KPI | Значение | Числитель / знаменатель |
+|---|---:|---|
+| Аналитические сессии | 4 537 810 | — |
+| All-session purchase rate | 3,43% | 155 617 / 4 537 810 |
+| Ordered view→cart | 16,93% | 724 984 / 4 281 030 |
+| Ordered cart→purchase | 13,92% | 100 939 / 724 984 |
+| Ordered view→purchase | 2,36% | 100 939 / 4 281 030 |
+| GMV | 6 348 267,70 | положительные purchase prices |
+| Avg purchase-session value | 40,79 | 6 348 267,70 / 155 617 |
+| Repeat purchase, observed window | 21,09% | 23 303 / 110 518 |
+| Repeat purchase, 30 days | 13,71% | 12 623 / 92 103 eligible |
+| Weighted M1 retention | 12,12% | 8 778 / 72 418 complete cohorts |
 
-## Dashboard
+Из 155 617 purchase-сессий только 100 939 содержат полную наблюдаемую
+view→cart→purchase последовательность; остальные могли начаться до окна сессии,
+идти по другому пути или иметь нарушенный event order.
 
-Dashboard собран в Yandex DataLens и показывает проект в бизнес-ориентированном формате.
+Наибольшая абсолютная потеря — view→cart: 3 556 046 сессий. Самый высокий
+относительный drop-off — cart→purchase: 86,08% валидных cart-сессий не достигают
+покупки (против 83,07% на view→cart).
 
-Основные блоки dashboard:
+Пользовательские сегменты: 1 240 139 пользователей только просматривали товары,
+288 701 дошли до корзины без покупки, 87 215 имеют одну purchase-сессию и 23 303 —
+две или больше.
 
-- GMV;
-- конверсия в покупку;
-- конверсия из корзины в покупку;
-- drop-off из корзины в покупку;
-- доля сессий с корзиной без покупки;
-- конверсия по категориям;
-- категории и бренды с высоким drop-off;
-- cohort retention;
-- кривая удержания по когортам;
-- качество purchase propensity scoring по децилям.
+Машинно-читаемый источник чисел: [reports/kpi_snapshot.json](reports/kpi_snapshot.json).
+Краткий вывод: [reports/final_business_summary.md](reports/final_business_summary.md).
 
-![Обзор dashboard в Yandex DataLens](docs/images/dashboard_overview.png)
+## Визуализации
 
-Подпись: screenshot показывает основной dashboard в Yandex DataLens: KPI-карточки, конверсию по категориям, cohort retention, децильный график скоринга и таблицы drop-off. Это подтверждает, что проект не ограничивается notebooks и включает BI-слой, важный для роли Product/Data Analyst. Dashboard помогает быстро увидеть зоны диагностики, но сам по себе не доказывает причинный эффект изменений.
+![Ordered session funnel](reports/figures/ordered_session_funnel.png)
 
-Инструкция по сборке в Yandex DataLens:
+![Weekly GMV](reports/figures/weekly_gmv.png)
 
-- [bi/datalens/datalens_setup_guide.md](bi/datalens/datalens_setup_guide.md)
+![Weekly session conversion](reports/figures/weekly_session_conversion.png)
 
-Скрипт экспорта BI-данных:
+![Cohort retention](reports/figures/cohort_retention.png)
 
-- [scripts/export_for_datalens.py](scripts/export_for_datalens.py)
+![User segments](reports/figures/user_segments.png)
 
-## Ключевые выводы
+![Product conversion opportunities](reports/figures/product_conversion_scatter.png)
 
-На основе рассчитанных метрик dashboard:
-
-1. Зона `cart -> purchase` является приоритетной, потому что event-level drop-off из корзины в покупку и доля сессий с корзиной без покупки высокие.
-2. Конверсия отличается по категориям и брендам, поэтому анализ не должен останавливаться на агрегированном уровне.
-3. Cohort retention снижается после первого месяца, поэтому повторные покупки требуют отдельного анализа.
-4. Верхний дециль purchase propensity scoring концентрирует наибольшую долю покупок среди оцененных сессий.
-5. Товары с высоким числом просмотров и низким числом покупок требуют проверки цены, карточек товара, наличия и промо-механик.
-
-Проект не заявляет измеренный бизнес-эффект. Эти выводы являются аналитическими наблюдениями и основой для гипотез.
+Основной notebook:
+[01_product_analysis.ipynb](notebooks/01_product_analysis.ipynb). Отдельный
+[data-quality notebook](notebooks/03_data_quality.ipynb) воспроизводит контрольные
+проверки. Существующий опубликованный DataLens screenshot в
+[docs/images/dashboard_overview.png](docs/images/dashboard_overview.png) относится
+к прежнему event-level prototype; новые CSV уже используют определения v2.
 
 ## Рекомендации
 
-- Регулярно мониторить funnel conversion, event-level cart-to-purchase drop-off и session-level долю сессий с корзиной без покупки.
-- Отдельно разбирать категории и бренды с высоким traffic и низкой conversion.
-- Использовать cohort retention для поиска зон работы с повторными покупками.
-- Использовать propensity deciles для аналитической приоритизации гипотез и диагностики сессий.
-- Проверять любые изменения через A/B-тест или дополнительные данные.
+| Действие / гипотеза | Целевой сегмент | Primary metric | Guardrails |
+|---|---|---|---|
+| Упростить возврат в корзину и checkout | 288 701 cart-without-purchase users | ordered cart→purchase | payment errors, отмены, возвраты |
+| Улучшить карточки и релевантность рекомендаций | 1 240 139 view-without-cart users | same-product view→cart | GMV/session, zero-price share |
+| Напоминать о повторной покупке после первого purchase-сеанса | first-time buyers | 30-day repeat purchase | отписки, contact frequency |
+| Исправить товары с высоким трафиком и низкой конверсией | high-traffic products | purchase-after-cart sessions | GMV, availability |
+| Добавить `order_id`, quantity, discount и return status | все покупки | complete order context share | event loss / latency |
 
-Продуктовые гипотезы и дизайн эксперимента:
-
-- [docs/product_hypotheses.md](docs/product_hypotheses.md)
-- [docs/experiment_design.md](docs/experiment_design.md)
-
-## Как запустить
-
-Установить зависимости:
-
-```powershell
-pip install -r requirements.txt
-```
-
-Положить сырые CSV-файлы в:
-
-```text
-data/raw/
-```
-
-Сырые данные не коммитятся в Git из-за размера. После добавления raw CSV pipeline создает processed-файлы, DuckDB marts и CSV-экспорты для Yandex DataLens в `data/processed/` и `data/marts/`.
-
-Запустить pipeline:
-
-```powershell
-python scripts/build_project.py
-python scripts/verify_project.py
-```
-
-Или по шагам:
-
-```powershell
-python scripts/run_etl.py
-python scripts/build_marts.py
-python scripts/train_propensity_model.py
-python scripts/export_for_datalens.py
-python -m pytest
-python -m ruff check .
-```
-
-`scripts/verify_project.py` запускает pytest-проверки проекта. Линтер запускается отдельно командой `python -m ruff check .`.
-
-Открыть ноутбуки:
-
-```powershell
-jupyter notebook notebooks/01_product_analysis.ipynb
-jupyter notebook notebooks/02_propensity_model.ipynb
-```
-
-## Структура репозитория
-
-```text
-.
-├── assets/                     # исходные screenshots и визуальные материалы
-├── bi/datalens/                # инструкция по Yandex DataLens
-├── data/
-│   ├── raw/                    # сырые CSV, не коммитятся
-│   ├── processed/              # processed parquet, не коммитится
-│   └── marts/                  # DuckDB marts и BI-экспорты, не коммитятся
-├── docs/
-│   ├── images/                 # screenshots для README
-│   └── metrics.md              # определения метрик
-├── notebooks/                  # продуктовый анализ и модель
-├── reports/                    # dashboard spec, бизнес-резюме, метрики модели
-├── scripts/                    # ETL, витрины, обучение модели, BI export
-├── sql/                        # SQL-витрины DuckDB
-├── src/ecommerce_analytics/    # Python-пакет проекта
-└── tests/                      # pytest-тесты
-```
-
-Ключевые ссылки:
-
-- ETL: [src/ecommerce_analytics/etl.py](src/ecommerce_analytics/etl.py)
-- Сборка витрин: [src/ecommerce_analytics/build_marts.py](src/ecommerce_analytics/build_marts.py)
-- Feature engineering: [src/ecommerce_analytics/features.py](src/ecommerce_analytics/features.py)
-- Modeling: [src/ecommerce_analytics/modeling.py](src/ecommerce_analytics/modeling.py)
-- Бизнес-резюме: [reports/final_business_summary.md](reports/final_business_summary.md)
-- Спецификация dashboard: [reports/dashboard_spec.md](reports/dashboard_spec.md)
-- Подготовка к интервью: [docs/interview_defense.md](docs/interview_defense.md)
+Ожидаемый uplift не выдумывается: каждую гипотезу нужно проверять A/B-тестом или
+квазиэкспериментом. Шаблон измерения: [experiment_design.md](docs/experiment_design.md).
 
 ## Ограничения
 
-- Dataset публичный и не содержит полного внутреннего бизнес-контекста.
-- Сырые файлы не хранятся в репозитории.
-- Анализ не доказывает causal uplift.
-- Dashboard показывает аналитические и сценарные выводы.
-- Эффект рекомендаций нужно проверять через эксперимент или дополнительные данные.
-- Маркетинговые кампании, скидки, остатки, доставка и изменения интерфейса не представлены полностью.
+- Нет `order_id`, quantity, скидок, себестоимости, статуса оплаты и возврата.
+- Purchase-сессия — прокси заказа; GMV не равен net revenue.
+- История ограничена пятью месяцами, поэтому первая покупка может быть не lifetime
+  first purchase, а поздние когорты right-censored.
+- `category_code` отсутствует у 19 240 686 clean-событий, `brand` — у 8 265 025;
+  ассортиментные выводы смещены в сторону заполненных значений.
+- У 36 190 source-сессий длительность превышает 24 часа. Они сохранены, потому что
+  менять валидный исходный id без продуктовой спецификации нельзя.
+- Нет данных об экспозиции интерфейса, маркетинговом канале, наличии товара и
+  ошибках checkout — причинность по текущим данным установить нельзя.
 
-## Дальнейшие шаги
+Полный отчёт: [reports/data_quality_report.md](reports/data_quality_report.md).
 
-- Расширить дизайн экспериментов для ключевых гипотез.
-- Развить модель без leakage и расширить набор user-level features.
-- Автоматизировать обновление BI-витрин.
-- Расширить dashboard views для funnel и product conversion diagnostics.
+## Запуск
 
-Важно по модели: текущий скоринг использует признаки полной сессии, поэтому подходит для постсессионной аналитической диагностики и сравнения децилей. Для real-time приоритизации до покупки нужно собрать отдельный набор признаков только из событий, доступных на момент скоринга.
+Требуется Python 3.11+.
 
-## Формулировки для резюме
+```bash
+git clone https://github.com/TimoJR3/ecommerce-product-analytics-ru.git
+cd ecommerce-product-analytics-ru
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[data,dev]"
+```
 
-Для стажировки Product Analyst:
+Скачать исходные данные официальным Kaggle CLI:
 
-- Собрал end-to-end e-commerce analytics case: funnel analysis, cohort retention, segmentation и BI-dashboard.
-- Спроектировал продуктовые метрики для `view -> cart -> purchase`, cart drop-off, repeat purchase behavior и category/brand conversion diagnostics.
-- Перевел выводы dashboard в продуктовые гипотезы по checkout, категориям, удержанию и A/B-тестам.
+```bash
+kaggle datasets download \
+  -d mkechinov/ecommerce-events-history-in-cosmetics-shop \
+  -p data/raw --unzip
+```
 
-Для стажировки Data Analyst:
+Полная сборка:
 
-- Построил аналитический слой в DuckDB: fact tables, sessionization, funnel marts, retention marts и product conversion marts.
-- Реализовал Python ETL, data checks, BI CSV exports, model features и pytest-покрытие аналитического pipeline.
-- Обучил и оценил baseline purchase propensity models с time-based validation и top-decile scoring metrics.
+```bash
+python scripts/build_project.py
+python scripts/build_notebooks.py
+python scripts/execute_notebooks.py
+```
 
-## Рассказ о проекте на интервью
+Быстрая проверка без больших данных:
 
-Это e-commerce product analytics case на публичных event-data. Я начал с сырых CSV-событий, реализовал ETL и проверки данных, затем построил SQL-слой в DuckDB: events, sessions, funnel, retention и product conversion marts. После этого подготовил notebooks для KPI overview, funnel analysis, cohort retention, segmentation и baseline purchase propensity model. Финальный результат — dashboard в Yandex DataLens, который показывает GMV, конверсию в покупку, cart-to-purchase conversion, cart drop-off, cohort retention, category drop-off и model deciles. Проект не заявляет измеренный бизнес-эффект: он превращает наблюдаемое поведение пользователей в понятные продуктовые гипотезы, которые можно проверять через A/B-тесты или дополнительные данные.
+```bash
+python scripts/verify_project.py
+```
+
+Полная regression-проверка на пяти CSV:
+
+```bash
+python scripts/verify_project.py --with-data
+```
+
+Отдельные этапы:
+
+```bash
+python scripts/run_etl.py
+python scripts/build_marts.py
+python scripts/generate_reports.py
+python scripts/generate_visualizations.py
+python scripts/export_for_datalens.py
+```
+
+Raw CSV, parquet, DuckDB и полные BI CSV игнорируются Git. Справочник BI-полей и
+настройка DataLens: [bi/datalens/datalens_setup_guide.md](bi/datalens/datalens_setup_guide.md).

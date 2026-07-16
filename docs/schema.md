@@ -1,16 +1,4 @@
-# Grain и схема данных
-
-## Grain
-
-- `fct_events`: одна строка — одно очищенное событие.
-- `fct_sessions`: одна строка — одна аналитическая сессия пользователя.
-- `mart_funnel_daily`: одна строка — один день x категория x бренд.
-- `mart_retention`: одна строка — один cohort month x order month.
-- `mart_product_conversion`: одна строка — один товар x категория x бренд.
-- `datalens_sessions_summary.csv`: одна строка — один день x сегмент глубины сессии.
-- `datalens_propensity_deciles.csv`: одна строка — один дециль скоринга.
-
-## Mermaid schema
+# Схема данных
 
 ```mermaid
 erDiagram
@@ -19,66 +7,66 @@ erDiagram
         date event_date
         string event_type
         bigint product_id
-        bigint category_id
-        string category_code
-        string brand
-        double price
         bigint user_id
         string user_session
+        double price
     }
-
-    FCT_SESSIONS {
+    STG_SESSIONIZED_EVENTS {
+        string session_key
         string session_id
+        string source_session_id
+        string session_origin
+        timestamp event_time
+        bigint product_id
+        bigint user_id
+    }
+    FCT_SESSIONS {
+        string session_key PK
         bigint user_id
         timestamp session_start
-        timestamp session_end
         bigint events_cnt
-        bigint views_cnt
-        bigint carts_cnt
-        bigint purchases_cnt
-        bigint purchase_flag
-        double revenue
+        integer purchase_flag
+        double gmv
     }
-
-    MART_FUNNEL_DAILY {
+    MART_KPI_DAILY {
         date event_date
-        string category_code
-        string brand
-        bigint views_cnt
-        bigint carts_cnt
-        bigint purchases_cnt
-        double revenue
+        bigint sessions_cnt
+        bigint purchase_sessions_cnt
+        double gmv
     }
-
+    MART_ORDERED_FUNNEL_DAILY {
+        date session_date
+        string step
+        bigint sessions_cnt
+        bigint previous_step_sessions_cnt
+    }
     MART_RETENTION {
         date cohort_month
         date order_month
         bigint active_users
         bigint cohort_size
-        double retention_rate
+    }
+    MART_REPEAT_PURCHASE {
+        date cohort_month
+        bigint buyers_cnt
+        bigint eligible_30d_buyers_cnt
+    }
+    MART_USER_SEGMENTS {
+        bigint user_id PK
+        string user_segment
+        bigint purchase_sessions_cnt
+        double observed_gmv
     }
 
-    MART_PRODUCT_CONVERSION {
-        bigint product_id
-        string category_code
-        string brand
-        bigint views_cnt
-        bigint purchases_cnt
-        double conversion_rate
-    }
-
-    FCT_EVENTS ||--o{ FCT_SESSIONS : "sessionized by user_id and user_session"
-    FCT_EVENTS ||--o{ MART_FUNNEL_DAILY : "aggregated"
-    FCT_EVENTS ||--o{ MART_RETENTION : "purchase cohorts"
-    FCT_EVENTS ||--o{ MART_PRODUCT_CONVERSION : "product aggregation"
+    FCT_EVENTS ||--|| STG_SESSIONIZED_EVENTS : sessionized_as
+    STG_SESSIONIZED_EVENTS }o--|| FCT_SESSIONS : belongs_to
+    FCT_SESSIONS ||--o{ MART_KPI_DAILY : aggregates
+    STG_SESSIONIZED_EVENTS ||--o{ MART_ORDERED_FUNNEL_DAILY : orders
+    FCT_SESSIONS ||--o{ MART_RETENTION : cohorts
+    FCT_SESSIONS ||--o{ MART_REPEAT_PURCHASE : repeats
+    FCT_SESSIONS ||--o{ MART_USER_SEGMENTS : segments
 ```
 
-## Cardinality checks
-
-Проверки cardinality нужны перед JOIN:
-
-- `fct_sessions` нужно соединять с `fct_events` только по `session_id` и `user_id`, если требуется детализация событий.
-- Revenue нельзя суммировать после JOIN `fct_sessions -> fct_events`, если одна сессия размножается на события.
-- Для product-level витрин grain должен оставаться `product_id` x `category_code` x `brand`.
-
-Тест `test_merge_cardinality_detects_many_to_one_violation` проверяет базовую защиту от неожиданного размножения строк.
+Физическая база — `data/marts/ecommerce.duckdb`. Она генерируется локально и не
+коммитится. SQL выполняется в порядке, заданном в
+`src/ecommerce_analytics/build_marts.py`.

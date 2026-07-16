@@ -45,7 +45,7 @@ def run_quality_checks(events: pd.DataFrame) -> pd.DataFrame:
         ),
         ("full_duplicates", int(events.duplicated().sum())),
         (
-            "negative_revenue",
+            "negative_price",
             int((events["price"] < 0).sum()) if "price" in events else len(events),
         ),
         (

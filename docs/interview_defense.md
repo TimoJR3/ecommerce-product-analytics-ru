@@ -29,8 +29,8 @@
 4. Почему нельзя считать LTV? Нет полного горизонта жизни пользователя и маржинальности.
 5. Почему это не causal analysis? Нет randomized assignment и control/treatment.
 6. Почему purchase event не равен заказу? В данных нет `order_id`.
-7. Как считается revenue? `SUM(price)` по `event_type = 'purchase'`.
-8. Где может быть double counting? При JOIN session-level revenue к event-level rows.
+7. Как считается GMV? `SUM(price)` для purchase с положительной ценой.
+8. Где может быть double counting? При JOIN session-level GMV к event-level rows.
 9. Чем ordered funnel отличается от unordered? Ordered требует последовательность событий во времени.
 10. Есть ли begin_checkout? В данных нет, поэтому этап не добавляется искусственно.
 11. Почему ML вторичен? Бизнес-ценность проекта в аналитике и гипотезах; ML — scoring appendix.
@@ -48,7 +48,8 @@
 23. Что слабое место проекта? Нет A/B results и полного business context.
 24. Как улучшить? Добавить experiment design, больше features, отдельные screenshots.
 25. Что такое ARPU? Revenue / active users.
-26. Что такое AOV? Revenue / purchase events в рамках этих данных.
+26. Что такое средний чек? В источнике нет order_id, поэтому показан только proxy:
+    GMV / purchase sessions.
 27. Можно ли утверждать uplift? Нет.
 28. Можно ли сравнивать бренды напрямую? Да, но с учетом traffic и mix effects.
 29. Можно ли назвать пользователей churned? Только при явном временном окне.

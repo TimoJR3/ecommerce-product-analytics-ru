@@ -36,7 +36,7 @@ if __name__ == "__main__":
         "hist_gradient_boosting": evaluate_model(tree_model, test_data),
     }
     metrics_path = save_metrics(metrics)
-    scores_path = save_scores(features, baseline_model, tree_model)
+    scores_path = save_scores(test_data, baseline_model, tree_model)
 
     logger.info("Метрики сохранены: %s", metrics_path)
     logger.info("Скоринги сохранены: %s", scores_path)
