@@ -15,7 +15,8 @@ DAGS_DIR = Path(__file__).resolve().parents[1] / "orchestration" / "dags"
 def dag():
     bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
     assert bag.import_errors == {}
-    return bag.get_dag("ecommerce_analytics_pipeline")
+    # bag.dags, not bag.get_dag(): get_dag() queries the Airflow metadata DB.
+    return bag.dags["ecommerce_analytics_pipeline"]
 
 
 def test_dag_has_expected_tasks(dag) -> None:

@@ -24,7 +24,8 @@ jobs:
         working-directory: dbt
         env:
           DBT_DUCKDB_PATH: target/ci.duckdb
-        run: dbt build --profiles-dir . --vars '{events_path: fixtures/sample_events.csv}'
+        run: |
+          dbt build --profiles-dir . --vars '{events_path: fixtures/sample_events.csv}'
 
   airflow-dag:
     runs-on: ubuntu-latest
