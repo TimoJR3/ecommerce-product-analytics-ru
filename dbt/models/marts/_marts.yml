@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: fct_sessions
+    description: "Одна строка = одна аналитическая сессия."
+    columns:
+      - name: session_key
+        tests: [unique, not_null]
+      - name: user_id
+        tests: [not_null]
+      - name: purchase_flag
+        tests:
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: gmv
+        tests: [non_negative]
+
+  - name: mart_kpi_daily
+    description: "Одна строка = один календарный день: события, сессии, GMV, числители и знаменатели."
+    columns:
+      - name: event_date
+        tests: [unique, not_null]
+      - name: gmv
+        tests: [non_negative]
+      - name: session_purchase_rate
+        tests: [is_share]
+
+  - name: mart_ordered_funnel_daily
+    description: "Упорядоченная воронка сессий view → cart → purchase по дням."
+    tests:
+      - unique_combination:
+          columns: ["session_date", "step"]
+    columns:
+      - name: step
+        tests:
+          - accepted_values:
+              values: ["view", "cart", "purchase"]
+      - name: step_conversion_rate
+        tests: [is_share]
+      - name: total_conversion_rate
+        tests: [is_share]
+
+  - name: mart_funnel_daily
+    description: "Событийная (неупорядоченная) воронка по дням, категориям и брендам."
+
+  - name: mart_product_conversion
+    description: "Конверсия на уровне товара."
+    columns:
+      - name: event_purchase_to_view_ratio
+        tests: [non_negative]
+
+  - name: mart_ordered_product_funnel
+    description: "Упорядоченная воронка на уровне сессия × товар."
+    columns:
+      - name: same_product_view_to_cart_rate
+        tests: [is_share]
+      - name: same_product_cart_to_purchase_rate
+        tests: [is_share]
+
+  - name: mart_retention
+    description: "Когорты по месяцу первой покупки × месяц активности."
+    tests:
+      - unique_combination:
+          columns: ["cohort_month", "order_month"]
+    columns:
+      - name: retention_rate
+        tests: [is_share]
+
+  - name: mart_repeat_purchase
+    description: "Доля повторных покупателей по когортам (за всё окно и за 30 дней)."
+    columns:
+      - name: cohort_month
+        tests: [unique, not_null]
+      - name: repeat_purchase_rate_observed
+        tests: [is_share]
+      - name: repeat_purchase_rate_30d
+        tests: [is_share]
+
+  - name: mart_user_segments
+    description: "Сегмент пользователя по глубине воронки за наблюдаемый период."
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+      - name: user_segment
+        tests:
+          - accepted_values:
+              values: ["repeat_buyer", "one_time_buyer", "cart_without_purchase", "view_without_cart"]
+
+  - name: mart_user_segment_summary
+    description: "Сводка по сегментам пользователей."
+    columns:
+      - name: user_segment
+        tests: [unique, not_null]

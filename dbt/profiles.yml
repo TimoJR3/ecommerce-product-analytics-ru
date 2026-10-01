@@ -1,0 +1,7 @@
+ecommerce_analytics:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', '../data/marts/ecommerce_dbt.duckdb') }}"
+      threads: 4

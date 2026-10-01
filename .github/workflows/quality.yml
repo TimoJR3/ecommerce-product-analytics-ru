@@ -15,8 +15,27 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install
-        run: python -m pip install -e ".[dev,data]"
+        run: python -m pip install -e ".[dev,data,dbt]"
       - name: Lint
         run: python -m ruff check .
-      - name: Unit and end-to-end fixture tests
+      - name: Unit, end-to-end and dbt parity tests
         run: python -m pytest -q
+      - name: dbt build on sample events (models + data tests)
+        working-directory: dbt
+        env:
+          DBT_DUCKDB_PATH: target/ci.duckdb
+        run: dbt build --profiles-dir . --vars '{events_path: fixtures/sample_events.csv}'
+
+  airflow-dag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Airflow
+        run: |
+          pip install "apache-airflow==2.10.5" pytest \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.11.txt"
+      - name: DAG integrity
+        run: python -m pytest -q tests/test_airflow_dag.py -p no:cacheprovider --rootdir . -o pythonpath=

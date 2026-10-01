@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: fct_events
+    description: "Одна строка = одно очищенное событие (после ETL: без дублей и отрицательных цен)."
+    columns:
+      - name: event_time
+        tests: [not_null]
+      - name: event_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["view", "cart", "purchase", "remove_from_cart"]
+      - name: user_id
+        tests: [not_null]
+      - name: price
+        tests: [non_negative]
+
+  - name: stg_sessionized_events
+    description: >
+      События с устойчивым ключом аналитической сессии. Исходный user_session
+      сохраняется; события без него делятся на сессии по разрыву > 30 минут.
+    columns:
+      - name: session_key
+        tests: [not_null]
+      - name: session_origin
+        tests:
+          - accepted_values:
+              values: ["source", "derived_timeout"]

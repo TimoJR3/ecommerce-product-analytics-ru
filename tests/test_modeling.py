@@ -1,6 +1,5 @@
 import pandas as pd
 import pytest
-import sklearn 
 
 from ecommerce_analytics.features import FEATURE_COLUMNS
 from ecommerce_analytics.modeling import (

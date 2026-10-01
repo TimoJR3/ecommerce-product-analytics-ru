@@ -26,6 +26,9 @@ data = [
     "scikit-learn>=1.5,<2",
     "seaborn>=0.13,<1",
 ]
+dbt = [
+    "dbt-duckdb>=1.9,<2",
+]
 dev = [
     "pytest>=8,<10",
     "ruff>=0.9,<1",

@@ -9,3 +9,18 @@ data/raw/
 data/processed/
 data/marts/
 .matplotlib/
+
+# Local notes (not part of the project)
+AUDIT*.md
+docs/interview*.md
+docs/resume*.md
+AGENTS.md
+*_status.txt
+*_report.txt
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.user.yml
+*.egg-info/

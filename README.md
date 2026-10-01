@@ -1,22 +1,80 @@
-# E-commerce Product Analytics
+# E-commerce Product Analytics: где теряются покупатели
 
-Портфолио-проект продуктового аналитика: воспроизводимый анализ 20,7 млн raw-событий
-cosmetics e-commerce за октябрь 2019 — февраль 2020. Проект разделяет event-level
-отношения и ordered session funnel, проверяет качество данных и готовит витрины для
-Power BI / DataLens.
+[![quality](https://github.com/TimoJR3/ecommerce-product-analytics-ru/actions/workflows/quality.yml/badge.svg)](https://github.com/TimoJR3/ecommerce-product-analytics-ru/actions/workflows/quality.yml)
+![SQL](https://img.shields.io/badge/SQL-DuckDB-FFF000)
+![dbt](https://img.shields.io/badge/dbt-models_%2B_tests-FF694B)
+![Airflow](https://img.shields.io/badge/Airflow-DAG-017CEE)
+![Python](https://img.shields.io/badge/Python-pandas-3776AB)
+
+Продуктовый анализ **20,7 млн событий** интернет-магазина косметики
+(1,6 млн пользователей, октябрь 2019 — февраль 2020): упорядоченная воронка сессий,
+retention, повторные покупки, сегменты и приоритизация гипотез. Витрины собираются
+в **dbt** с тестами данных, пайплайн оркестрируется **Airflow**, результаты
+выгружаются в Power BI / Yandex DataLens.
+
+**Роль:** Product / Data Analyst · **Стек:** SQL (DuckDB), dbt, Airflow, Python
+(pandas, scikit-learn), Power BI / DataLens, pytest, GitHub Actions
+
+![Ordered session funnel](reports/figures/ordered_session_funnel.png)
+
+## Главное
+
+| | |
+|---|---|
+| **Воронка сессий** | просмотр → корзина **16,9%**, корзина → покупка **13,9%**, сквозная **2,36%** |
+| **Где теряем больше всего** | в абсолюте — на первом шаге (3,56 млн сессий ушли без корзины); в доле — после корзины (86% корзин не доходят до покупки) |
+| **Повторные покупки** | 21,1% покупателей возвращаются за второй покупкой за всё окно, 13,7% — в течение 30 дней |
+| **Retention M1** | 12,1% полных когорт покупают в следующем месяце |
+| **GMV** | 6,35 млн за 5 месяцев, 155,6 тыс. сессий с покупкой, средняя сумма 40,79 |
+
+**Сколько стоит улучшение воронки (сценарный расчёт, не прогноз).** Воронка
+мультипликативная: рост любого шага на 5% (относительно) даёт те же +5% покупок —
+около **+5 050 сессий с покупкой и +206 тыс. GMV (+3,2%)** за 5 месяцев. Значит,
+выбор шага определяется стоимостью изменения. Сегмент «дошли до корзины и не купили»
+(289 тыс. пользователей) в 4 раза меньше сегмента «только смотрели» (1,24 млн), и его
+проще адресовать напоминаниями и упрощением оформления. Поэтому первая гипотеза для
+A/B-теста — **корзина → покупка**.
+
+Полный список гипотез с метриками и guardrails — в разделе [Рекомендации](#рекомендации).
+
+## Как устроен пайплайн
+
+```mermaid
+flowchart LR
+    A["5 CSV (Kaggle)"] -->|"ETL: дубли, цены, типы"| B["events_clean.parquet"]
+    B --> C["dbt staging<br/>fct_events · stg_sessionized_events"]
+    C --> D["dbt marts<br/>fct_sessions · funnel · retention<br/>repeat purchase · segments · KPI"]
+    D -->|"dbt tests"| E{"данные валидны?"}
+    E -->|да| F["CSV / parquet для BI"]
+    F --> G["Power BI / DataLens"]
+    D --> H["модель склонности к покупке"]
+```
+
+- **dbt** ([dbt/](dbt/)): 12 моделей и 37 тестов данных — уникальность ключей, допустимые
+  значения, доли в [0, 1], воронка не растёт от шага к шагу, GMV сходится на уровне
+  событий, сессий и дней.
+- **Паритет:** тест [test_dbt_models.py](tests/test_dbt_models.py) собирает витрины
+  dbt и исходными SQL-скриптами на одной выборке и сравнивает все 10 таблиц построчно.
+- **Airflow** ([orchestration/dags](orchestration/dags/ecommerce_analytics_pipeline.py)):
+  ETL → `dbt build` → выгрузки → модель и отчёты; при падении теста dbt выгрузка в BI
+  не обновляется.
+- **CI:** ruff, pytest, `dbt build` на синтетической выборке и проверка DAG на каждый push.
+
+Тест сверки GMV нашёл реальную ошибку: дневная витрина KPI соединяла события и
+сессии через INNER JOIN, и выручка дня, в котором не началось ни одной сессии
+(сессия перешла через полночь), пропадала. Исправлено на FULL JOIN, добавлен
+регрессионный тест.
 
 ## Задача
 
-Бизнес-задача — найти главные потери в пути пользователя от просмотра товара до
-покупки и определить сегменты для продуктовых экспериментов.
+Найти главные потери в пути пользователя от просмотра товара до покупки и
+определить сегменты для продуктовых экспериментов.
 
-Ключевые вопросы:
-
-1. Где расположен максимальный drop-off в последовательности view → cart → purchase?
-2. Как меняются GMV и session purchase rate во времени?
-3. Какая доля покупателей возвращается за второй purchase-сессией?
-4. Как выглядит purchase retention когорт первой наблюдаемой покупки?
-5. Какие пользовательские и товарные сегменты дают приоритетные точки роста?
+1. Где максимальный drop-off в последовательности view → cart → purchase?
+2. Как меняются GMV и доля сессий с покупкой во времени?
+3. Какая доля покупателей возвращается за второй покупкой?
+4. Как выглядит retention когорт первой покупки?
+5. Какие сегменты пользователей и товаров дают точки роста?
 6. Насколько исходные данные пригодны для этих выводов?
 
 ## Данные
@@ -29,37 +87,9 @@ Power BI / DataLens.
 |---|---:|---:|---:|
 | 2019-10-01 — 2020-02-29 | 20 692 840 | 19 583 618 | 1 639 358 |
 
-Raw grain — одно событие. Основные поля: время, тип события, товар, категория,
-бренд, цена, пользователь и исходная сессия. Полная документация:
-
-- [источник и ограничения](docs/data_source.md);
-- [словарь полей](docs/data_dictionary.md);
-- [схема таблиц](docs/schema.md).
-
-```mermaid
-flowchart LR
-    A["5 raw CSV"] --> B["events_clean.parquet"]
-    B --> C["fct_events"]
-    C --> D["stg_sessionized_events"]
-    D --> E["fct_sessions"]
-    C --> F["event-level marts"]
-    D --> G["ordered funnel marts"]
-    E --> H["retention / repeat / segments / daily KPI"]
-    F --> I["BI CSV"]
-    G --> I
-    H --> I
-```
-
-## Стек
-
-- Python, pandas, DuckDB и PyArrow;
-- SQL для staging, marts, metrics, quality и validation;
-- matplotlib для статических графиков;
-- Jupyter для воспроизводимого аналитического рассказа;
-- pytest и ruff для автоматических проверок;
-- CSV-витрины для Power BI и Yandex DataLens.
-
-Зависимости определены в `pyproject.toml`; `requirements.txt` — совместимый shortcut.
+Документация: [источник и ограничения](docs/data_source.md),
+[словарь полей](docs/data_dictionary.md), [схема таблиц](docs/schema.md),
+[словарь метрик](docs/metric_dictionary.md).
 
 ## Методика
 
@@ -93,20 +123,11 @@ grain `session_key × product_id`.
 
 ## Результаты
 
-### Аудит прежних значений
-
-| Показатель | Было | После проверки | Статус |
-|---|---:|---:|---|
-| Clean events | 19 583 618 | 19 583 618 | подтверждено |
-| Distinct source `user_session` | 4 535 940 | 4 535 940 | подтверждено |
-| Аналитические сессии | 4 537 808 | **4 537 810** | исправлена логика missing-session |
-| Purchase / view events | 13,32% | 13,32% | подтверждено, переименовано в event ratio |
-| Purchase / cart events | 22,75% | 22,75% | подтверждено, переименовано в event ratio |
-| GMV | 6 348 267,70 | 6 348 267,70 | подтверждено |
-| Repeat purchase | 89,65% | **21,09%** | пересчитано по purchase-сессиям |
-
-13,32% и 22,75% арифметически корректны, но не являются ordered session
-conversion: их числители и знаменатели — количества событий.
+**Ловушка метрик.** Отношение событий purchase / cart = 22,75% выглядит как конверсия
+корзины, но это не она: числитель и знаменатель — количества событий, а один
+пользователь кладёт в корзину несколько товаров. Конверсия упорядоченных сессий
+корзина → покупка — 13,92%. Поэтому в отчётах используются сессионные метрики, а
+событийные отношения подписаны как event ratio.
 
 ### Канонические KPI
 
@@ -207,7 +228,7 @@ kaggle datasets download \
   -p data/raw --unzip
 ```
 
-Полная сборка:
+Полная сборка (SQL-скрипты):
 
 ```bash
 python scripts/build_project.py
@@ -239,3 +260,21 @@ python scripts/export_for_datalens.py
 
 Raw CSV, parquet, DuckDB и полные BI CSV игнорируются Git. Справочник BI-полей и
 настройка DataLens: [bi/datalens/datalens_setup_guide.md](bi/datalens/datalens_setup_guide.md).
+
+Сборка витрин через dbt (те же модели, плюс тесты данных):
+
+```bash
+python -m pip install -e ".[dbt]"
+cd dbt
+dbt build --profiles-dir .                       # полные данные из data/processed
+dbt build --profiles-dir . --vars '{events_path: fixtures/sample_events.csv}'  # синтетическая выборка
+dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
+```
+
+Оркестрация в Airflow (локально в Docker):
+
+```bash
+docker compose -f orchestration/docker-compose.yml up --build
+```
+
+UI: `http://localhost:8080`, DAG `ecommerce_analytics_pipeline`.

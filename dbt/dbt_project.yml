@@ -1,0 +1,22 @@
+name: ecommerce_analytics
+version: "1.0.0"
+config-version: 2
+profile: ecommerce_analytics
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # Parquet from scripts/run_etl.py; CI passes a small CSV fixture instead.
+  events_path: "../data/processed/events_clean.parquet"
+
+models:
+  ecommerce_analytics:
+    +materialized: table
+    staging:
+      +tags: ["staging"]
+    marts:
+      +tags: ["marts"]

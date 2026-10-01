@@ -1,0 +1,16 @@
+# Local Airflow for the pipeline: `docker compose -f orchestration/docker-compose.yml up --build`
+# UI: http://localhost:8080 (user `admin`, password is printed in the container log).
+services:
+  airflow:
+    build:
+      context: ..
+      dockerfile: orchestration/Dockerfile
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/orchestration/dags
+      ECOMMERCE_PROJECT_DIR: /opt/project
+    volumes:
+      - ..:/opt/project
+    ports:
+      - "8080:8080"
